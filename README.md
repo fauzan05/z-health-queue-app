@@ -1,59 +1,268 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+<div align="center">
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+# 🏥 Z Health Queue
 
-## About Laravel
+### Modern Real-time Queue Management System
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+*Sistem antrian berbasis web modern untuk rumah sakit, klinik, dan instansi layanan publik dengan **Real-time Updates**, **Voice Announcement**, dan **Multi-Tenant Architecture***
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+<br>
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+[![Status](https://img.shields.io/badge/Status-In%20Development-yellow?style=for-the-badge)](https://github.com/fauzan05/z-health-queue-app)
+[![Laravel](https://img.shields.io/badge/Laravel-12.x-FF2D20?style=for-the-badge&logo=laravel&logoColor=white)](https://laravel.com)
+[![Vue.js](https://img.shields.io/badge/Vue.js-3.x-4FC08D?style=for-the-badge&logo=vue.js&logoColor=white)](https://vuejs.org)
+[![License](https://img.shields.io/badge/License-MIT-blue?style=for-the-badge)](LICENSE)
 
-## Learning Laravel
+[Demo](#) • [Documentation](#) • [Report Bug](https://github.com/fauzan05/z-health-queue-app/issues) • [Request Feature](https://github.com/fauzan05/z-health-queue-app/issues)
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+</div>
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+---
 
-## Laravel Sponsors
+## ✨ Key Features
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+<table>
+<tr>
+<td width="50%">
 
-### Premium Partners
+### 🚀 Core Features
+- ⚡ **Real-time Updates** via Laravel Reverb (WebSocket)
+- 🏢 **Multi-Tenant SaaS** Architecture
+- 🗣️ **Voice Announcement** (Text-to-Speech)
+- 📱 **QR Code Check-in** untuk pasien
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+</td>
+<td width="50%">
 
-## Contributing
+### 🎯 Advanced Features
+- 🖨️ **Thermal Print Ready** (58mm/80mm)
+- 📺 **Multiple Display Modes** (Kiosk, TV, Dashboard)
+- 🔐 **Secure Data Isolation** per tenant
+- 🌐 **Multi-language Support** (Coming Soon)
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+</td>
+</tr>
+</table>
 
-## Code of Conduct
+---
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## 🛠️ Tech Stack
 
-## Security Vulnerabilities
+<div align="center">
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+| Category | Technology |
+|----------|-----------|
+| **Backend** | ![Laravel](https://img.shields.io/badge/Laravel_12-FF2D20?style=flat&logo=laravel&logoColor=white) ![PHP](https://img.shields.io/badge/PHP_8.2+-777BB4?style=flat&logo=php&logoColor=white) |
+| **Frontend** | ![Vue.js](https://img.shields.io/badge/Vue.js_3-4FC08D?style=flat&logo=vue.js&logoColor=white) ![Inertia](https://img.shields.io/badge/Inertia.js-9553E9?style=flat&logo=inertia&logoColor=white) |
+| **UI Framework** | ![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=flat&logo=tailwind-css&logoColor=white) ![Shadcn](https://img.shields.io/badge/Shadcn--vue-000000?style=flat&logo=shadcnui&logoColor=white) |
+| **Broadcasting** | ![Reverb](https://img.shields.io/badge/Laravel_Reverb-FF2D20?style=flat&logo=laravel&logoColor=white) WebSocket |
+| **Database** | ![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=flat&logo=mysql&logoColor=white) |
+| **Build Tool** | ![Vite](https://img.shields.io/badge/Vite_6-646CFF?style=flat&logo=vite&logoColor=white) |
+| **State Management** | ![Pinia](https://img.shields.io/badge/Pinia-FFD859?style=flat&logo=pinia&logoColor=black) (Optional) |
 
-## License
+</div>
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+---
+
+## 📋 Prerequisites
+
+Pastikan environment development Anda sudah memiliki:
+
+```
+✓ PHP >= 8.2
+✓ Composer
+✓ Node.js >= 18.x & NPM
+✓ MySQL >= 8.0
+```
+
+---
+
+## 🚀 Quick Start
+
+### 1️⃣ Clone Repository
+
+```bash
+git clone https://github.com/fauzan05/z-health-queue-app.git
+cd z-health-queue-app
+```
+
+### 2️⃣ Install Dependencies
+
+```bash
+# Install PHP dependencies
+composer install
+
+# Install JavaScript dependencies
+npm install --legacy-peer-deps
+```
+
+> **💡 Note:** Flag `--legacy-peer-deps` digunakan untuk menghindari konflik peer dependencies pada Vite plugins.
+
+### 3️⃣ Environment Configuration
+
+```bash
+# Copy environment file
+cp .env.example .env
+```
+
+Edit file `.env` dan sesuaikan konfigurasi berikut:
+
+```env
+APP_NAME="Z Health Queue"
+APP_URL=http://localhost:8000
+
+# Database Configuration
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=z_health_queue_db
+DB_USERNAME=root
+DB_PASSWORD=
+
+# Laravel Reverb (WebSocket)
+BROADCAST_CONNECTION=reverb
+REVERB_APP_ID=my-app-id
+REVERB_APP_KEY=my-app-key
+REVERB_APP_SECRET=my-app-secret
+REVERB_HOST="localhost"
+REVERB_PORT=8080
+REVERB_SCHEME=http
+
+# Drivers (No Redis Required)
+CACHE_STORE=file
+QUEUE_CONNECTION=sync
+SESSION_DRIVER=file
+```
+
+### 4️⃣ Generate Key & Run Migrations
+
+```bash
+php artisan key:generate
+php artisan migrate --seed
+```
+
+### 5️⃣ Run Development Servers
+
+Jalankan **3 terminal** secara bersamaan:
+
+<table>
+<tr>
+<td width="33%">
+
+**Terminal 1**
+```bash
+# Laravel Backend
+php artisan serve
+```
+
+</td>
+<td width="33%">
+
+**Terminal 2**
+```bash
+# Frontend (Vite)
+npm run dev
+```
+
+</td>
+<td width="33%">
+
+**Terminal 3**
+```bash
+# WebSocket Server
+php artisan reverb:start
+```
+
+</td>
+</tr>
+</table>
+
+🎉 **Aplikasi siap diakses di:** [http://localhost:8000](http://localhost:8000)
+
+---
+
+## 📂 Project Structure
+
+```
+z-health-queue-app/
+├── app/
+│   ├── Models/              # Eloquent Models (Store, Queue, Counter)
+│   ├── Http/Controllers/    # Controllers & API Endpoints
+│   └── Providers/           # Service Providers
+├── routes/
+│   ├── web.php             # Web Routes (Inertia)
+│   └── channels.php        # WebSocket Channel Authorization
+├── resources/
+│   ├── js/
+│   │   ├── Pages/          # Vue Pages (Inertia)
+│   │   ├── Components/ui/  # Shadcn-vue Components
+│   │   └── Layouts/        # Layout Templates
+│   └── views/              # Blade Templates
+├── database/
+│   ├── migrations/         # Database Schema
+│   └── seeders/           # Data Seeders
+└── public/                # Public Assets
+```
+
+---
+
+## 🛣️ Roadmap
+
+<table>
+<tr>
+<td width="50%">
+
+### ✅ Completed
+- [x] Basic Queue System (Take & Call)
+- [x] Voice Announcement (TTS)
+- [x] Multi-tenant Database Structure
+- [x] Real-time Broadcasting
+
+</td>
+<td width="50%">
+
+### 🔜 Coming Soon
+- [ ] WhatsApp Notification Integration
+- [ ] Analytics & Reporting Dashboard
+- [ ] Thermal Printer Integration
+- [ ] Mobile App (Flutter)
+
+</td>
+</tr>
+</table>
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+1. Fork the Project
+2. Create your Feature Branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your Changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the Branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+---
+
+## 📄 License
+
+This project is licensed under the **MIT License** - see the [LICENSE](LICENSE) file for details.
+
+---
+
+<div align="center">
+
+### 💙 Developed with passion by
+
+**Fauzan Nur Hidayat**
+
+[![GitHub](https://img.shields.io/badge/GitHub-fauzan05-181717?style=for-the-badge&logo=github)](https://github.com/fauzan05)
+[![LinkedIn](https://img.shields.io/badge/LinkedIn-Connect-0A66C2?style=for-the-badge&logo=linkedin)](https://linkedin.com)
+[![Email](https://img.shields.io/badge/Email-Contact-EA4335?style=for-the-badge&logo=gmail&logoColor=white)](mailto:your.email@example.com)
+
+---
+
+⭐ **Star this repo if you find it helpful!** ⭐
+
+</div>
