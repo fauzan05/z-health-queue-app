@@ -16,6 +16,10 @@ return new class extends Migration
             $table->string('name'); // Nama Klinik/RS
             $table->string('slug')->unique(); // Untuk subdomain
             $table->text('address')->nullable();
+            $table->string('email')->nullable();
+            $table->string('phone', 20)->nullable();
+            $table->string('logo_path')->nullable();
+            $table->string('video_link_path')->nullable();
             $table->string('timezone', 50)->default('Asia/Jakarta'); // Penting untuk reset nomor jam 00:00 lokal
             $table->tinyInteger('ticket_padding_digits')->default(3); // Jumlah digit nomor tiket, misal 3 -> 001, 4 -> 0001
             
