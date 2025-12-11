@@ -28,6 +28,7 @@
 ### 🚀 Core Features
 - ⚡ **Real-time Updates** via Laravel Reverb (WebSocket)
 - 🏢 **Multi-Tenant SaaS** Architecture
+- 📧 **Email Verification** dengan kode 6 digit
 - 🗣️ **Voice Announcement** (Text-to-Speech)
 - 📱 **QR Code Check-in** untuk pasien
 
@@ -132,7 +133,19 @@ REVERB_SCHEME=http
 CACHE_STORE=file
 QUEUE_CONNECTION=sync
 SESSION_DRIVER=file
+
+# Mail Configuration (Required for Email Verification)
+MAIL_MAILER=smtp
+MAIL_HOST=smtp.gmail.com
+MAIL_PORT=587
+MAIL_USERNAME=your-email@gmail.com
+MAIL_PASSWORD=your-gmail-app-password
+MAIL_ENCRYPTION=tls
+MAIL_FROM_ADDRESS=your-email@gmail.com
+MAIL_FROM_NAME="${APP_NAME}"
 ```
+
+> **📧 Email Setup:** Untuk Gmail, aktifkan 2-Factor Authentication dan generate App Password di Google Account Settings. Gunakan App Password sebagai `MAIL_PASSWORD`.
 
 ### 4️⃣ Generate Key & Run Migrations
 
@@ -181,6 +194,29 @@ php artisan reverb:start
 
 ---
 
+## 🔐 Registration & Email Verification
+
+Sistem menggunakan **SaaS Multi-Tenant** dengan verifikasi email otomatis:
+
+### Alur Registrasi:
+1. **User Register** → Isi nama klinik, nama admin, email, password
+2. **Sistem Otomatis:**
+   - Membuat **Tenant** baru (data klinik)
+   - Membuat **Role Admin** untuk tenant
+   - Membuat **User** sebagai admin tenant
+   - Generate & kirim **kode verifikasi 6 digit** ke email
+3. **Verifikasi Email** → Masukkan kode yang diterima (berlaku 10 menit)
+4. **Login** → Setelah verifikasi berhasil, user bisa login
+
+### Fitur Keamanan:
+- ✅ User yang belum verifikasi email **tidak bisa login**
+- ✅ Kode verifikasi expire dalam 10 menit
+- ✅ Fitur resend code jika email tidak diterima
+- ✅ Fitur **Forgot Password** dengan reset link via email
+- ✅ Data tenant terisolasi (multi-tenant)
+
+---
+
 ## 📂 Project Structure
 
 ```
@@ -213,9 +249,11 @@ z-health-queue-app/
 <td width="50%">
 
 ### ✅ Completed
+- [x] Multi-tenant SaaS Architecture
+- [x] Email Verification System (6-digit code)
+- [x] Automatic Tenant & Admin Creation
 - [x] Basic Queue System (Take & Call)
 - [x] Voice Announcement (TTS)
-- [x] Multi-tenant Database Structure
 - [x] Real-time Broadcasting
 
 </td>

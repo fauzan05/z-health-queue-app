@@ -17,6 +17,16 @@ Route::middleware('guest')->group(function () {
 
     Route::post('register', [RegisteredUserController::class, 'store']);
 
+    // Routes untuk verifikasi email dengan kode (guest)
+    Route::get('verify-email-code', [RegisteredUserController::class, 'showVerification'])
+        ->name('verification.code.show');
+
+    Route::post('verify-email-code', [RegisteredUserController::class, 'verifyCode'])
+        ->name('verification.code.verify');
+
+    Route::post('resend-verification-code', [RegisteredUserController::class, 'resendCode'])
+        ->name('verification.code.resend');
+
     Route::get('login', [AuthenticatedSessionController::class, 'create'])
         ->name('login');
 

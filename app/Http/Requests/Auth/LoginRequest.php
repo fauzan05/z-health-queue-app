@@ -49,6 +49,16 @@ class LoginRequest extends FormRequest
             ]);
         }
 
+        // Cek apakah email sudah diverifikasi
+        $user = Auth::user();
+        if (is_null($user->email_verified_at)) {
+            Auth::logout();
+            
+            throw ValidationException::withMessages([
+                'email' => 'Email Anda belum diverifikasi. Silakan cek email Anda untuk kode verifikasi.',
+            ]);
+        }
+
         RateLimiter::clear($this->throttleKey());
     }
 

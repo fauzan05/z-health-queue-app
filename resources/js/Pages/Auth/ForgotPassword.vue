@@ -4,7 +4,7 @@ import InputError from '@/Components/InputError.vue';
 import InputLabel from '@/Components/InputLabel.vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import TextInput from '@/Components/TextInput.vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm } from '@inertiajs/vue3';
 
 defineProps({
     status: {
@@ -23,19 +23,17 @@ const submit = () => {
 
 <template>
     <GuestLayout>
-        <Head title="Forgot Password" />
+        <Head title="Lupa Password" />
 
         <div class="mb-4 text-sm text-gray-600">
-            Forgot your password? No problem. Just let us know your email
-            address and we will email you a password reset link that will allow
-            you to choose a new one.
+            Lupa password? Tidak masalah. Masukkan alamat email Anda dan kami akan mengirimkan link reset password ke email Anda.
         </div>
 
         <div
             v-if="status"
-            class="mb-4 text-sm font-medium text-green-600"
+            class="mb-4 rounded-md bg-green-50 p-4"
         >
-            {{ status }}
+            <p class="text-sm text-green-800">{{ status }}</p>
         </div>
 
         <form @submit.prevent="submit">
@@ -50,6 +48,7 @@ const submit = () => {
                     required
                     autofocus
                     autocomplete="username"
+                    placeholder="email@example.com"
                 />
 
                 <InputError class="mt-2" :message="form.errors.email" />
@@ -60,9 +59,18 @@ const submit = () => {
                     :class="{ 'opacity-25': form.processing }"
                     :disabled="form.processing"
                 >
-                    Email Password Reset Link
+                    Kirim Link Reset Password
                 </PrimaryButton>
             </div>
         </form>
+
+        <div class="mt-4 text-center">
+            <Link
+                :href="route('login')"
+                class="text-sm text-gray-600 underline hover:text-gray-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2"
+            >
+                Kembali ke Login
+            </Link>
+        </div>
     </GuestLayout>
 </template>
