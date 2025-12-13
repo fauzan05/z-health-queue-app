@@ -5,6 +5,7 @@ import { usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 import PrimaryButton from '@/Components/PrimaryButton.vue';
 import CounterModal from '@/Components/Counters/CounterModal.vue';
+import CounterSessionModal from '@/Components/Counters/CounterSessionModal.vue';
 import ConfirmDialog from '@/Components/ConfirmDialog.vue';
 import TableFilters from '@/Components/DataTable/TableFilters.vue';
 import SortableTable from '@/Components/DataTable/SortableTable.vue';
@@ -13,6 +14,7 @@ import Pagination from '@/Components/DataTable/Pagination.vue';
 const props = defineProps({
     tenant: Object,
     counters: Object,
+    operators: Array,
     filters: Object,
 });
 
@@ -24,6 +26,8 @@ const editingCounter = ref(null);
 const showDeleteDialog = ref(false);
 const deletingCounter = ref(null);
 const isDeleting = ref(false);
+const showSessionModal = ref(false);
+const sessionCounter = ref(null);
 
 // Filter configuration
 const filterConfig = ref({
@@ -45,6 +49,10 @@ const filterOptions = [
 
 const sortField = ref(props.filters?.sort || 'name');
 const sortDirection = ref(props.filters?.direction || 'asc');
+
+// Computed for SortableTable
+const sortFieldValue = computed(() => sortField.value);
+const sortDirectionValue = computed(() => sortDirection.value);
 
 // Table columns configuration
 const columns = [
@@ -138,6 +146,16 @@ const formatDate = (date) => {
     });
 };
 
+const openSessionModal = (counter) => {
+    sessionCounter.value = counter;
+    showSessionModal.value = true;
+};
+
+const closeSessionModal = () => {
+    showSessionModal.value = false;
+    sessionCounter.value = null;
+};
+
 const tenantSlug = computed(() => props.tenant.slug);
 </script>
 
@@ -172,8 +190,8 @@ const tenantSlug = computed(() => props.tenant.slug);
             <SortableTable
                 :columns="columns"
                 :data="counters.data"
-                :sort-field="sortField"
-                :sort-direction="sortDirection"
+                :sort-field="sortFieldValue"
+                :sort-direction="sortDirectionValue"
                 :from="counters.from"
                 empty-message="Belum ada loket. Klik 'Tambah Loket' untuk menambahkan."
                 @sort="handleSort"
@@ -233,6 +251,13 @@ const tenantSlug = computed(() => props.tenant.slug);
                 <template #cell-actions="{ item }">
                     <div class="flex space-x-2">
                         <button
+                            @click="openSessionModal(item)"
+                            class="text-green-300 hover:text-green-100 transition"
+                            title="Kelola Operator"
+                        >
+                            Operator
+                        </button>
+                        <button
                             @click="openEditModal(item)"
                             class="text-blue-300 hover:text-blue-100 transition"
                         >
@@ -263,6 +288,15 @@ const tenantSlug = computed(() => props.tenant.slug);
             :tenant="tenant"
             :counter="editingCounter"
             @close="closeModal"
+        />
+
+        <!-- Counter Session Modal -->
+        <CounterSessionModal
+            :show="showSessionModal"
+            :tenant="tenant"
+            :counter="sessionCounter"
+            :operators="operators"
+            @close="closeSessionModal"
         />
 
         <!-- Delete Confirmation Dialog -->

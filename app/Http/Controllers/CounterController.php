@@ -51,10 +51,23 @@ class CounterController extends Controller
             ->orderBy('name')
             ->get(['id_service', 'name', 'letter_code']);
 
+        // Get all operators
+        $operators = \App\Models\User::query()
+            ->with(['counterSessions' => function ($q) {
+                $q->whereNull('closed_at')->with('counter');
+            }])
+            ->where('id_tenant', $tenant->id_tenant)
+            ->whereHas('role', function ($q) {
+                $q->where('slug', 'operator');
+            })
+            ->orderBy('name')
+            ->get(['id_user', 'name', 'email']);
+
         return Inertia::render('Tenant/Counters/Index', [
             'tenant' => $tenant,
             'counters' => $counters,
             'services' => $services,
+            'operators' => $operators,
             'filters' => $request->only(['search', 'is_active', 'sort', 'direction', 'per_page']),
         ]);
     }
@@ -209,5 +222,103 @@ class CounterController extends Controller
             Log::error('Error deleting counter: ' . $e->getMessage());
             return back()->withErrors(['error' => 'Terjadi kesalahan saat menghapus loket.']);
         }
+    }
+
+    /**
+     * Get counter sessions
+     */
+    public function getSessions(Tenant $tenant, Counter $counter)
+    {
+        $sessions = \App\Models\CounterSession::where('id_counter', $counter->id_counter)
+            ->with('user')
+            ->orderBy('opened_at', 'desc')
+            ->limit(20)
+            ->get();
+
+        return response()->json(['sessions' => $sessions]);
+    }
+
+    /**
+     * Open counter session
+     */
+    public function openSession(Request $request, Tenant $tenant, Counter $counter)
+    {
+        $validated = $request->validate([
+            'id_user' => 'required|exists:users,id_user',
+        ]);
+
+        // Check if operator already has an active session
+        $existingSession = \App\Models\CounterSession::where('id_user', $validated['id_user'])
+            ->whereNull('closed_at')
+            ->first();
+
+        if ($existingSession) {
+            return back()->withErrors(['error' => 'Operator sudah memiliki sesi aktif di loket lain.']);
+        }
+
+        // Check if counter already has an active session
+        $counterSession = \App\Models\CounterSession::where('id_counter', $counter->id_counter)
+            ->whereNull('closed_at')
+            ->first();
+
+        if ($counterSession) {
+            return back()->withErrors(['error' => 'Loket sudah memiliki sesi aktif.']);
+        }
+
+        \App\Models\CounterSession::create([
+            'id_tenant' => $tenant->id_tenant,
+            'id_counter' => $counter->id_counter,
+            'id_user' => $validated['id_user'],
+            'opened_at' => now(),
+            'created_by' => $request->user()->id_user,
+            'updated_by' => $request->user()->id_user,
+        ]);
+
+        // Get updated sessions
+        $sessions = \App\Models\CounterSession::where('id_counter', $counter->id_counter)
+            ->with('user')
+            ->orderBy('opened_at', 'desc')
+            ->limit(20)
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Sesi operator berhasil dibuka.',
+            'sessions' => $sessions,
+        ]);
+    }
+
+    /**
+     * Close counter session
+     */
+    public function closeSession(Request $request, Tenant $tenant, Counter $counter, $session)
+    {
+        $counterSession = \App\Models\CounterSession::findOrFail($session);
+
+        if ($counterSession->id_counter !== $counter->id_counter) {
+            abort(403, 'Unauthorized action.');
+        }
+
+        if ($counterSession->closed_at) {
+            return back()->withErrors(['error' => 'Sesi sudah ditutup.']);
+        }
+
+        $counterSession->update([
+            'closed_at' => now(),
+            'updated_by' => $request->user()->id_user,
+        ]);
+
+        // Get updated sessions
+        $sessions = \App\Models\CounterSession::where('id_counter', $counter->id_counter)
+            ->with('user')
+            ->orderBy('opened_at', 'desc')
+            ->limit(20)
+            ->get();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Sesi operator berhasil ditutup.',
+            'sessions' => $sessions,
+        ]);
     }
 }

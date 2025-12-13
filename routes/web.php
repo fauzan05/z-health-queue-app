@@ -3,6 +3,7 @@
 use App\Http\Controllers\AdminDashboardController;
 use App\Http\Controllers\CounterController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\OperatorController;
 use App\Http\Controllers\OperatorDashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QueueController;
@@ -128,12 +129,21 @@ Route::prefix('{tenant:slug}')
                 // Counters Management - CRUD
                 Route::resource('counters', CounterController::class)
                     ->parameters(['counters' => 'counter:id_counter']);
+                
+                // Counter Sessions
+                Route::get('counters/{counter:id_counter}/sessions', [CounterController::class, 'getSessions'])
+                    ->name('counters.sessions');
+                Route::post('counters/{counter:id_counter}/sessions/open', [CounterController::class, 'openSession'])
+                    ->name('counters.sessions.open');
+                Route::post('counters/{counter:id_counter}/sessions/{session}/close', [CounterController::class, 'closeSession'])
+                    ->name('counters.sessions.close');
 
                 // Queue Management - Monitoring
                 Route::get('queues', [QueueController::class, 'index'])->name('queues.index');
 
-                // TODO: Add more dashboard routes here
-                // Route::resource('operators', OperatorController::class);
+                // Operators Management - CRUD
+                Route::resource('operators', OperatorController::class)
+                    ->parameters(['operators' => 'operator:id_user']);
             });
 
         // --------------------------------------------------------------------
