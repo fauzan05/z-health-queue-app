@@ -155,13 +155,15 @@ Route::prefix('{tenant:slug}')
         // --------------------------------------------------------------------
 
         // Operator Panel - Direct access for operators
-        Route::get('/operator/dashboard', [OperatorDashboardController::class, 'index'])
+        Route::prefix('operator')
             ->middleware(['auth', 'tenant.belongs', 'role:operator'])
-            ->name('operator.dashboard');
-
-        // TODO: Add more operator routes here
-        // Route::post('/operator/call-next', [OperatorController::class, 'callNext'])->name('operator.call-next');
-        // Route::post('/operator/complete', [OperatorController::class, 'complete'])->name('operator.complete');
+            ->name('operator.')
+            ->group(function () {
+                Route::get('/dashboard', [OperatorDashboardController::class, 'index'])->name('dashboard');
+                Route::post('/call-next', [OperatorDashboardController::class, 'callNext'])->name('call-next');
+                Route::post('/complete', [OperatorDashboardController::class, 'complete'])->name('complete');
+                Route::post('/skip', [OperatorDashboardController::class, 'skip'])->name('skip');
+            });
     });
 
 // ============================================================================
