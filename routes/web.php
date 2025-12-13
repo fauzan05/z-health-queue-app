@@ -5,9 +5,11 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\OperatorDashboardController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\QueueDisplayController;
+use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\ServiceKioskController;
 use App\Http\Controllers\TenantHomeController;
 use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
@@ -15,8 +17,46 @@ use Inertia\Inertia;
 // GLOBAL ROUTES (No Tenant Context)
 // ============================================================================
 
-// Redirect root to login
+// Redirect root based on authentication status and role
 Route::get('/', function () {
+    // If user is authenticated, redirect based on role
+    if (Auth::check()) {
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        $user->load(['tenant', 'role']);
+
+        // 1. SUPER ADMIN - Redirect to admin dashboard
+        if (is_null($user->id_tenant) && $user->role->slug === 'super-admin') {
+            return redirect()->route('admin.dashboard');
+        }
+
+        // 2. SECURITY: If id_tenant NULL but role is NOT super-admin (invalid configuration)
+        if (is_null($user->id_tenant) && $user->role->slug !== 'super-admin') {
+            Auth::logout();
+            return redirect()->route('login')->withErrors([
+                'email' => 'Invalid account configuration. Please contact administrator.',
+            ]);
+        }
+
+        $tenant = $user->tenant;
+
+        // 3. OPERATOR - Redirect to operator dashboard
+        if ($user->role->slug === 'operator') {
+            return redirect()->route('tenant.operator.dashboard', ['tenant' => $tenant->slug]);
+        }
+
+        // 4. ADMIN (Tenant) - Redirect to tenant home/landing page
+        if ($user->role->slug === 'admin') {
+            return redirect()->route('tenant.home', ['tenant' => $tenant->slug]);
+        }
+
+        // 5. FALLBACK - Other custom roles, redirect to tenant home
+        if ($tenant) {
+            return redirect()->route('tenant.home', ['tenant' => $tenant->slug]);
+        }
+    }
+
+    // If not authenticated, show login page
     return Inertia::render('Auth/Login', [
         'canLogin' => Route::has('login'),
         'canRegister' => Route::has('register'),
@@ -35,7 +75,7 @@ Route::prefix('admin')
     ->name('admin.')
     ->group(function () {
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
-        
+
         // TODO: Add more super admin routes here
         // Route::resource('/tenants', TenantController::class);
         // Route::get('/analytics', [AdminAnalyticsController::class, 'index'])->name('analytics');
@@ -49,7 +89,7 @@ Route::prefix('{tenant:slug}')
     ->middleware(['tenant.identify'])
     ->name('tenant.')
     ->group(function () {
-        
+
         // --------------------------------------------------------------------
         // PUBLIC ROUTES (No Authentication Required)
         // --------------------------------------------------------------------
@@ -57,43 +97,47 @@ Route::prefix('{tenant:slug}')
         // Service Kiosk - Public page for taking tickets
         Route::get('/services', [ServiceKioskController::class, 'index'])
             ->name('services');
-        
+
         // Queue Display Monitor - Public page for viewing queue
         Route::get('/display', [QueueDisplayController::class, 'index'])
             ->name('display');
-        
+
         // --------------------------------------------------------------------
         // TENANT ADMIN ROUTES
         // --------------------------------------------------------------------
-        
+
         // Landing page - Choose between Dashboard/Kiosk/Display
         Route::get('/home', [TenantHomeController::class, 'index'])
             ->middleware(['auth', 'tenant.belongs', 'role:admin'])
             ->name('home');
-        
+
         // Admin Dashboard - Full management features
-        Route::prefix('dashboard')
+        Route::get('/dashboard', [DashboardController::class, 'index'])
             ->middleware(['auth', 'tenant.belongs', 'role:admin'])
-            ->name('dashboard.')
-            ->group(function () {
-                Route::get('/', [DashboardController::class, 'index'])->name('index');
-                
-                // TODO: Add more tenant admin routes here
-                // Route::resource('/services', ServiceController::class);
-                // Route::resource('/counters', CounterController::class);
-                // Route::resource('/operators', OperatorController::class);
-                // Route::get('/reports', [ReportController::class, 'index'])->name('reports');
-            });
-        
+            ->name('dashboard');
+
+        // Services Management - CRUD
+        Route::resource('services', ServiceController::class)
+            ->middleware(['auth', 'tenant.belongs', 'role:admin'])
+            ->parameters(['services' => 'service:id_service'])
+            ->names([
+                'index' => 'services.index',
+                'create' => 'services.create',
+                'store' => 'services.store',
+                'edit' => 'services.edit',
+                'update' => 'services.update',
+                'destroy' => 'services.destroy',
+            ]);
+
         // --------------------------------------------------------------------
         // OPERATOR ROUTES
         // --------------------------------------------------------------------
-        
+
         // Operator Panel - Direct access for operators
         Route::get('/operator/dashboard', [OperatorDashboardController::class, 'index'])
             ->middleware(['auth', 'tenant.belongs', 'role:operator'])
             ->name('operator.dashboard');
-        
+
         // TODO: Add more operator routes here
         // Route::post('/operator/call-next', [OperatorController::class, 'callNext'])->name('operator.call-next');
         // Route::post('/operator/complete', [OperatorController::class, 'complete'])->name('operator.complete');
@@ -109,4 +153,4 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-require __DIR__.'/auth.php';
+require __DIR__ . '/auth.php';

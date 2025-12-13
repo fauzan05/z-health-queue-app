@@ -116,7 +116,7 @@ class DashboardController extends Controller
                 ];
             });
 
-        return Inertia::render('Dashboard', [
+        return Inertia::render('Tenant/Dashboard/Dashboard', [
             'stats' => $stats,
             'charts' => [
                 'trendLast7Days' => $last7Days,

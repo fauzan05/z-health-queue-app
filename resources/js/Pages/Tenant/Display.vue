@@ -1,22 +1,45 @@
 <script setup>
 import { Head } from '@inertiajs/vue3';
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, computed } from 'vue';
 
 const props = defineProps({
     tenant: Object,
+    currentQueue: Object,
+    upcomingQueues: Array,
 });
 
-// Mock data - will be replaced with real-time data from API/WebSocket
-const currentQueue = ref({
-    number: 'A015',
-    counter: 'Loket 1',
-    service: 'Poli Umum'
-});
+// Use data from props
+const currentQueue = ref(props.currentQueue);
+const upcomingQueues = ref(props.upcomingQueues || []);
 
-const upcomingQueues = ref([
-    { number: 'B008', counter: 'Loket 2', service: 'Poli Gigi' },
-    { number: 'C012', counter: 'Loket 3', service: 'Farmasi' },
-]);
+// Convert YouTube URL to embed format with autoplay and loop
+const getYouTubeEmbedUrl = (url) => {
+    if (!url) return null;
+    
+    // Extract video ID from various YouTube URL formats
+    let videoId = null;
+    
+    // Format: https://www.youtube.com/watch?v=VIDEO_ID
+    const watchMatch = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([^&\n?#]+)/);
+    if (watchMatch) {
+        videoId = watchMatch[1];
+    }
+    
+    // Format: https://www.youtube.com/embed/VIDEO_ID
+    const embedMatch = url.match(/youtube\.com\/embed\/([^&\n?#]+)/);
+    if (embedMatch) {
+        videoId = embedMatch[1];
+    }
+    
+    if (!videoId) return null;
+    
+    // Return embed URL with autoplay, loop, mute, and playlist (required for loop)
+    return `https://www.youtube.com/embed/${videoId}?autoplay=1&loop=1&playlist=${videoId}&mute=1&controls=0&modestbranding=1&rel=0`;
+};
+
+const videoEmbedUrl = computed(() => {
+    return getYouTubeEmbedUrl(props.tenant?.video_link_path);
+});
 
 onMounted(() => {
     // TODO: Setup WebSocket connection for real-time updates
@@ -45,39 +68,77 @@ onMounted(() => {
 
         <!-- Main Display -->
         <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            <!-- Current Queue - Large Display -->
-            <div class="mb-8">
-                <h2 class="text-white text-2xl font-semibold mb-4 text-center">ANTRIAN SEKARANG</h2>
-                <div class="bg-gradient-to-br from-yellow-400 to-orange-500 rounded-3xl p-12 shadow-2xl border-4 border-white/30">
-                    <div class="text-center">
-                        <div class="mb-4">
-                            <span class="text-white text-3xl font-semibold">{{ currentQueue.service }}</span>
+            <!-- Two Column Layout: Queue (Left) and Video (Right) -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                <!-- Left Section: Queue Display -->
+                <div class="space-y-8">
+                    <!-- Current Queue - Large Display -->
+                    <div>
+                        <h2 class="text-white text-2xl font-semibold mb-4 text-center">ANTRIAN SEKARANG</h2>
+                        <div v-if="currentQueue" class="bg-gradient-to-br from-yellow-400 to-orange-500 rounded-3xl p-12 shadow-2xl border-4 border-white/30">
+                            <div class="text-center">
+                                <div class="mb-4">
+                                    <span class="text-white text-3xl font-semibold">{{ currentQueue.service }}</span>
+                                </div>
+                                <div class="bg-white/20 backdrop-blur-sm rounded-2xl py-8 px-12 mb-6 inline-block">
+                                    <p class="text-white text-9xl font-bold tracking-wider animate-pulse">
+                                        {{ currentQueue.number }}
+                                    </p>
+                                </div>
+                                <div>
+                                    <span class="text-white text-4xl font-bold">{{ currentQueue.counter }}</span>
+                                </div>
+                            </div>
                         </div>
-                        <div class="bg-white/20 backdrop-blur-sm rounded-2xl py-8 px-12 mb-6 inline-block">
-                            <p class="text-white text-9xl font-bold tracking-wider animate-pulse">
-                                {{ currentQueue.number }}
-                            </p>
+                        <div v-else class="bg-white/10 backdrop-blur-sm rounded-3xl p-12 shadow-2xl border-4 border-white/30">
+                            <div class="text-center">
+                                <p class="text-white text-4xl font-semibold">Tidak ada antrian yang sedang dilayani</p>
+                            </div>
                         </div>
-                        <div>
-                            <span class="text-white text-4xl font-bold">{{ currentQueue.counter }}</span>
+                    </div>
+
+                    <!-- Upcoming Queues -->
+                    <div>
+                        <h2 class="text-white text-2xl font-semibold mb-4 text-center">ANTRIAN SELANJUTNYA</h2>
+                        <div v-if="upcomingQueues.length > 0" class="grid grid-cols-1 gap-4">
+                            <div
+                                v-for="queue in upcomingQueues"
+                                :key="queue.number"
+                                class="bg-white/10 backdrop-blur-sm rounded-2xl p-6 border-2 border-white/20"
+                            >
+                                <div class="text-center">
+                                    <p class="text-cyan-100 text-lg mb-2">{{ queue.service }}</p>
+                                    <p class="text-white text-5xl font-bold mb-2">{{ queue.number }}</p>
+                                    <p class="text-cyan-100 text-xl font-semibold">{{ queue.counter }}</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div v-else class="bg-white/10 backdrop-blur-sm rounded-2xl p-8 border-2 border-white/20">
+                            <div class="text-center">
+                                <p class="text-white text-2xl font-semibold">Tidak ada antrian selanjutnya</p>
+                            </div>
                         </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Upcoming Queues -->
-            <div>
-                <h2 class="text-white text-2xl font-semibold mb-4 text-center">ANTRIAN SELANJUTNYA</h2>
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div
-                        v-for="queue in upcomingQueues"
-                        :key="queue.number"
-                        class="bg-white/10 backdrop-blur-sm rounded-2xl p-8 border-2 border-white/20"
-                    >
+                <!-- Right Section: Video -->
+                <div class="flex items-center">
+                    <div v-if="videoEmbedUrl" class="w-full">
+                        <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-4 border-2 border-white/20 overflow-hidden">
+                            <div class="aspect-video w-full">
+                                <iframe
+                                    :src="videoEmbedUrl"
+                                    frameborder="0"
+                                    allow="autoplay; encrypted-media"
+                                    allowfullscreen
+                                    class="w-full h-full rounded-lg"
+                                ></iframe>
+                            </div>
+                        </div>
+                    </div>
+                    <div v-else class="w-full bg-white/10 backdrop-blur-sm rounded-2xl p-12 border-2 border-white/20">
                         <div class="text-center">
-                            <p class="text-cyan-100 text-lg mb-2">{{ queue.service }}</p>
-                            <p class="text-white text-6xl font-bold mb-3">{{ queue.number }}</p>
-                            <p class="text-cyan-100 text-2xl font-semibold">{{ queue.counter }}</p>
+                            <p class="text-white text-2xl font-semibold">Video tidak tersedia</p>
                         </div>
                     </div>
                 </div>

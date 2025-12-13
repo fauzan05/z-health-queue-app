@@ -54,4 +54,9 @@ class Service extends Model
     {
         return $this->hasMany(Ticket::class, 'target_service_id');
     }
+
+    public function updatedBy()
+    {
+        return $this->belongsTo(User::class, 'updated_by', 'id_user');
+    }
 }
