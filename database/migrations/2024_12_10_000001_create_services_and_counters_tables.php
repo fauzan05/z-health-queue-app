@@ -22,6 +22,7 @@ return new class extends Migration
             // 'direct': Klik tombol -> Masuk antrian service ini.
             // 'via_registration': Klik tombol -> Tiket service ini -> Tapi masuk antrian Pendaftaran dulu.
             $table->string('flow_type', 20)->nullable(); // 'direct', 'via_registration'
+            $table->boolean('is_active')->default(true);
             
             $table->boolean('is_kiosk_visible')->default(true); // Tampil di layar ambil tiket?
             $table->boolean('is_registration')->default(false); // Penanda layanan pendaftaran (hanya 1 per tenant)

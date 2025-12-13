@@ -59,6 +59,21 @@ class QueueEntry extends Model
         return $this->belongsTo(User::class, 'id_user');
     }
 
+    public function servedBy()
+    {
+        return $this->belongsTo(User::class, 'id_user');
+    }
+
+    public function createdBy()
+    {
+        return $this->belongsTo(User::class, 'created_by', 'id_user');
+    }
+
+    public function updatedBy()
+    {
+        return $this->belongsTo(User::class, 'updated_by', 'id_user');
+    }
+
     // Scopes
     public function scopeWaiting($query)
     {

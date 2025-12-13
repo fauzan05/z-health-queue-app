@@ -5,6 +5,7 @@ use App\Http\Controllers\CounterController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\OperatorDashboardController;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\QueueController;
 use App\Http\Controllers\QueueDisplayController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\ServiceKioskController;
@@ -127,6 +128,9 @@ Route::prefix('{tenant:slug}')
                 // Counters Management - CRUD
                 Route::resource('counters', CounterController::class)
                     ->parameters(['counters' => 'counter:id_counter']);
+
+                // Queue Management - Monitoring
+                Route::get('queues', [QueueController::class, 'index'])->name('queues.index');
 
                 // TODO: Add more dashboard routes here
                 // Route::resource('operators', OperatorController::class);
