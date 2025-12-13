@@ -21,12 +21,14 @@ class Service extends Model
         'letter_code',
         'flow_type',
         'is_kiosk_visible',
+        'is_registration',
         'created_by',
         'updated_by',
     ];
 
     protected $casts = [
         'is_kiosk_visible' => 'boolean',
+        'is_registration' => 'boolean',
     ];
 
     // Relationships

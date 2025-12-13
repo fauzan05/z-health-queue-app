@@ -39,7 +39,7 @@ defineProps({
             <div class="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-6xl mx-auto">
                 <!-- Dashboard Admin -->
                 <Link 
-                    :href="route('tenant.dashboard', { tenant: tenant.slug })"
+                    :href="route('tenant.dashboard.index', { tenant: tenant.slug })"
                     class="group bg-white/10 backdrop-blur-sm rounded-2xl p-8 border-2 border-white/20 hover:border-white/40 hover:bg-white/20 transition-all duration-300 transform hover:-translate-y-2 hover:shadow-2xl"
                 >
                     <div class="text-center">
@@ -63,7 +63,7 @@ defineProps({
 
                 <!-- Kiosk Layanan -->
                 <Link 
-                    :href="route('tenant.services', { tenant: tenant.slug })"
+                    :href="route('tenant.kiosk', { tenant: tenant.slug })"
                     class="group bg-white/10 backdrop-blur-sm rounded-2xl p-8 border-2 border-white/20 hover:border-white/40 hover:bg-white/20 transition-all duration-300 transform hover:-translate-y-2 hover:shadow-2xl"
                 >
                     <div class="text-center">

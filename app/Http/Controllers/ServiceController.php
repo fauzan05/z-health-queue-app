@@ -15,16 +15,53 @@ class ServiceController extends Controller
     /**
      * Display a listing of the services.
      */
-    public function index(Tenant $tenant): Response
+    public function index(Request $request, Tenant $tenant): Response
     {
-        $services = Service::where('id_tenant', $tenant->id_tenant)
-            ->with(['updatedBy:id_user,name'])
-            ->orderBy('name')
-            ->get();
+        $query = Service::where('id_tenant', $tenant->id_tenant)
+            ->with(['updatedBy:id_user,name']);
+
+        // Search
+        if ($search = $request->input('search')) {
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                  ->orWhere('letter_code', 'like', "%{$search}%");
+            });
+        }
+
+        // Filter by flow_type
+        if ($flowType = $request->input('flow_type')) {
+            $query->where('flow_type', $flowType);
+        }
+
+        // Filter by is_kiosk_visible
+        if ($request->has('is_kiosk_visible') && $request->input('is_kiosk_visible') !== '') {
+            $query->where('is_kiosk_visible', $request->boolean('is_kiosk_visible'));
+        }
+
+        // Filter by is_registration
+        if ($request->has('is_registration') && $request->input('is_registration') !== '') {
+            $query->where('is_registration', $request->boolean('is_registration'));
+        }
+
+        // Sorting
+        $sortField = $request->input('sort', 'name');
+        $sortDirection = $request->input('direction', 'asc');
+        
+        $allowedSorts = ['name', 'letter_code', 'flow_type', 'is_kiosk_visible', 'created_at', 'updated_at'];
+        if (in_array($sortField, $allowedSorts)) {
+            $query->orderBy($sortField, $sortDirection);
+        } else {
+            $query->orderBy('name', 'asc');
+        }
+
+        // Pagination
+        $services = $query->paginate($request->input('per_page', 10))
+            ->withQueryString();
 
         return Inertia::render('Tenant/Services/Index', [
             'tenant' => $tenant,
             'services' => $services,
+            'filters' => $request->only(['search', 'flow_type', 'is_kiosk_visible', 'is_registration', 'sort', 'direction', 'per_page']),
         ]);
     }
 
@@ -46,10 +83,13 @@ class ServiceController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'letter_code' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
-            'flow_type' => ['required', 'in:direct,via_registration'],
-            'is_kiosk_visible' => ['boolean'],
+            'letter_code' => ['required', 'size:3', 'regex:/^[A-Z0-9]{3}$/'],
+            'flow_type' => ['nullable', 'in:direct,via_registration'],
+            'is_kiosk_visible' => ['nullable', 'boolean'],
+            'is_registration' => ['boolean'],
         ]);
+
+        $validated['is_kiosk_visible'] = $validated['is_kiosk_visible'] ?? false;
 
         // Check if letter_code already exists for this tenant
         $existingService = Service::where('id_tenant', $tenant->id_tenant)
@@ -60,22 +100,34 @@ class ServiceController extends Controller
         if ($existingService) {
             return back()->withErrors([
                 'letter_code' => 'Kode layanan sudah digunakan untuk tenant ini.',
-            ]);
+            ])->withInput();
         }
 
-        $service = Service::create([
-            'id_service' => Str::uuid(),
-            'id_tenant' => $tenant->id_tenant,
-            'name' => $validated['name'],
-            'letter_code' => strtoupper($validated['letter_code']),
-            'flow_type' => $validated['flow_type'],
-            'is_kiosk_visible' => $validated['is_kiosk_visible'] ?? true,
-            'created_by' => $request->user()->id_user,
-            'updated_by' => $request->user()->id_user,
-        ]);
+        try {
+            Service::create([
+                'id_service' => Str::uuid(),
+                'id_tenant' => $tenant->id_tenant,
+                'name' => $validated['name'],
+                'letter_code' => strtoupper($validated['letter_code']),
+                'flow_type' => $validated['flow_type'] ?? null,
+                'is_kiosk_visible' => $validated['is_kiosk_visible'] ?? null,
+                'is_registration' => $validated['is_registration'] ?? false,
+                'created_by' => $request->user()->id_user,
+                'updated_by' => $request->user()->id_user,
+            ]);
 
-        return redirect()->route('tenant.services.index', ['tenant' => $tenant->slug])
-            ->with('success', 'Layanan berhasil ditambahkan.');
+            return redirect()->route('tenant.dashboard.services.index', ['tenant' => $tenant->slug])
+                ->with('success', 'Layanan berhasil ditambahkan.');
+        } catch (\Exception $e) {
+            \Log::error('Error creating service: ' . $e->getMessage(), [
+                'tenant_id' => $tenant->id_tenant,
+                'data' => $validated,
+            ]);
+
+            return back()->withErrors([
+                'general' => 'Terjadi kesalahan saat menyimpan layanan. Silakan coba lagi.',
+            ])->withInput();
+        }
     }
 
     /**
@@ -106,9 +158,10 @@ class ServiceController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'letter_code' => ['required', 'string', 'size:3', 'regex:/^[A-Z]{3}$/'],
-            'flow_type' => ['required', 'in:direct,via_registration'],
-            'is_kiosk_visible' => ['boolean'],
+            'letter_code' => ['required', 'string', 'size:3', 'regex:/^[A-Z0-9]{3}$/'],
+            'flow_type' => ['nullable', 'in:direct,via_registration'],
+            'is_kiosk_visible' => ['nullable', 'boolean'],
+            'is_registration' => ['boolean'],
         ]);
 
         // Check if letter_code already exists for this tenant (excluding current service)
@@ -121,19 +174,47 @@ class ServiceController extends Controller
         if ($existingService) {
             return back()->withErrors([
                 'letter_code' => 'Kode layanan sudah digunakan untuk tenant ini.',
-            ]);
+            ])->withInput();
         }
 
-        $service->update([
-            'name' => $validated['name'],
-            'letter_code' => strtoupper($validated['letter_code']),
-            'flow_type' => $validated['flow_type'],
-            'is_kiosk_visible' => $validated['is_kiosk_visible'] ?? true,
-            'updated_by' => $request->user()->id_user,
-        ]);
+        // Check if trying to set as registration service
+        if ($validated['is_registration'] ?? false) {
+            $existingRegistration = Service::where('id_tenant', $tenant->id_tenant)
+                ->where('is_registration', true)
+                ->where('id_service', '!=', $service->id_service)
+                ->whereNull('deleted_at')
+                ->first();
 
-        return redirect()->route('tenant.services.index', ['tenant' => $tenant->slug])
-            ->with('success', 'Layanan berhasil diperbarui.');
+            if ($existingRegistration) {
+                return back()->withErrors([
+                    'is_registration' => 'Sudah ada layanan pendaftaran untuk tenant ini: ' . $existingRegistration->name,
+                ])->withInput();
+            }
+        }
+
+        try {
+            $service->update([
+                'name' => $validated['name'],
+                'letter_code' => strtoupper($validated['letter_code']),
+                'flow_type' => $validated['flow_type'] ?? null,
+                'is_kiosk_visible' => $validated['is_kiosk_visible'] ?? null,
+                'is_registration' => $validated['is_registration'] ?? false,
+                'updated_by' => $request->user()->id_user,
+            ]);
+
+            return redirect()->route('tenant.services.index', ['tenant' => $tenant->slug])
+                ->with('success', 'Layanan berhasil diperbarui.');
+        } catch (\Exception $e) {
+            \Log::error('Error updating service: ' . $e->getMessage(), [
+                'service_id' => $service->id_service,
+                'tenant_id' => $tenant->id_tenant,
+                'data' => $validated,
+            ]);
+
+            return back()->withErrors([
+                'general' => 'Terjadi kesalahan saat memperbarui layanan. Silakan coba lagi.',
+            ])->withInput();
+        }
     }
 
     /**
@@ -148,8 +229,7 @@ class ServiceController extends Controller
 
         $service->delete();
 
-        return redirect()->route('tenant.services.index', ['tenant' => $tenant->slug])
+        return redirect()->route('tenant.dashboard.services.index', ['tenant' => $tenant->slug])
             ->with('success', 'Layanan berhasil dihapus.');
     }
 }
-

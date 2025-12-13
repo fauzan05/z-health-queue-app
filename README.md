@@ -194,6 +194,34 @@ php artisan reverb:start
 
 ---
 
+## 🐛 Troubleshooting
+
+### ❌ Error: "Ziggy error: route 'xxx' is not in the route list"
+
+Jika Anda mendapatkan error ini di browser console, artinya **route cache** belum ter-update setelah perubahan route.
+
+**Solusi:**
+
+```bash
+# Clear all cache
+php artisan optimize:clear
+
+# Generate Ziggy routes
+php artisan ziggy:generate
+
+# Restart Vite dev server
+# Press Ctrl+C di terminal npm run dev, lalu jalankan lagi:
+npm run dev
+```
+
+**Atau hard reload browser:**
+- **Mac:** `Cmd + Shift + R`
+- **Windows/Linux:** `Ctrl + Shift + R`
+
+> **💡 Tip:** Setiap kali menambah/mengubah route di `routes/web.php`, jalankan `php artisan ziggy:generate` untuk update route list di frontend.
+
+---
+
 ## 🔐 Registration & Email Verification
 
 Sistem menggunakan **SaaS Multi-Tenant** dengan verifikasi email otomatis:

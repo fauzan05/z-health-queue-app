@@ -95,8 +95,8 @@ Route::prefix('{tenant:slug}')
         // --------------------------------------------------------------------
         
         // Service Kiosk - Public page for taking tickets
-        Route::get('/services', [ServiceKioskController::class, 'index'])
-            ->name('services');
+        Route::get('/kiosk', [ServiceKioskController::class, 'index'])
+            ->name('kiosk');
 
         // Queue Display Monitor - Public page for viewing queue
         Route::get('/display', [QueueDisplayController::class, 'index'])
@@ -111,23 +111,22 @@ Route::prefix('{tenant:slug}')
             ->middleware(['auth', 'tenant.belongs', 'role:admin'])
             ->name('home');
 
-        // Admin Dashboard - Full management features
-        Route::get('/dashboard', [DashboardController::class, 'index'])
+        // Admin Dashboard Routes (Grouped under /dashboard prefix)
+        Route::prefix('dashboard')
             ->middleware(['auth', 'tenant.belongs', 'role:admin'])
-            ->name('dashboard');
+            ->name('dashboard.')
+            ->group(function () {
+                // Dashboard overview/statistics
+                Route::get('/', [DashboardController::class, 'index'])->name('index');
 
-        // Services Management - CRUD
-        Route::resource('services', ServiceController::class)
-            ->middleware(['auth', 'tenant.belongs', 'role:admin'])
-            ->parameters(['services' => 'service:id_service'])
-            ->names([
-                'index' => 'services.index',
-                'create' => 'services.create',
-                'store' => 'services.store',
-                'edit' => 'services.edit',
-                'update' => 'services.update',
-                'destroy' => 'services.destroy',
-            ]);
+                // Services Management - CRUD
+                Route::resource('services', ServiceController::class)
+                    ->parameters(['services' => 'service:id_service']);
+
+                // TODO: Add more dashboard routes here
+                // Route::resource('counters', CounterController::class);
+                // Route::resource('operators', OperatorController::class);
+            });
 
         // --------------------------------------------------------------------
         // OPERATOR ROUTES
