@@ -1,13 +1,17 @@
 <script setup>
 import Checkbox from '@/Components/Checkbox.vue';
 import GuestLayout from '@/Layouts/GuestLayout.vue';
-import InputError from '@/Components/InputError.vue';
-import InputLabel from '@/Components/InputLabel.vue';
-import PrimaryButton from '@/Components/PrimaryButton.vue';
-import TextInput from '@/Components/TextInput.vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 
 defineProps({
+    canLogin: {
+        type: Boolean,
+        default: true,
+    },
+    canRegister: {
+        type: Boolean,
+        default: true,
+    },
     canResetPassword: {
         type: Boolean,
     },
@@ -120,7 +124,7 @@ const submit = () => {
                 </form>
 
                 <!-- Register Link -->
-                <div class="mt-5 text-center">
+                <div v-if="canRegister" class="mt-5 text-center">
                     <p class="text-xs text-white">
                         Belum punya akun?
                         <Link

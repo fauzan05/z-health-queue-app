@@ -110,4 +110,45 @@ class User extends Authenticatable
     {
         $this->notify(new CustomResetPasswordNotification($token));
     }
+
+    /**
+     * Check if user is a super admin.
+     *
+     * @return bool
+     */
+    public function isSuperAdmin(): bool
+    {
+        return is_null($this->id_tenant) && $this->role->slug === 'super-admin';
+    }
+
+    /**
+     * Check if user is a tenant admin.
+     *
+     * @return bool
+     */
+    public function isTenantAdmin(): bool
+    {
+        return !is_null($this->id_tenant) && $this->role->slug === 'admin';
+    }
+
+    /**
+     * Check if user is an operator.
+     *
+     * @return bool
+     */
+    public function isOperator(): bool
+    {
+        return !is_null($this->id_tenant) && $this->role->slug === 'operator';
+    }
+
+    /**
+     * Check if user has a specific role.
+     *
+     * @param  string  $roleSlug
+     * @return bool
+     */
+    public function hasRole(string $roleSlug): bool
+    {
+        return $this->role->slug === $roleSlug;
+    }
 }
