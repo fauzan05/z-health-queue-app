@@ -144,6 +144,10 @@ Route::prefix('{tenant:slug}')
                 // Operators Management - CRUD
                 Route::resource('operators', OperatorController::class)
                     ->parameters(['operators' => 'operator:id_user']);
+
+                // Settings Management
+                Route::get('settings', [\App\Http\Controllers\SettingController::class, 'index'])->name('settings.index');
+                Route::put('settings', [\App\Http\Controllers\SettingController::class, 'update'])->name('settings.update');
             });
 
         // --------------------------------------------------------------------
