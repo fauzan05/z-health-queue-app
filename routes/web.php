@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AdminDashboardController;
+use App\Http\Controllers\CounterController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\OperatorDashboardController;
 use App\Http\Controllers\ProfileController;
@@ -123,8 +124,11 @@ Route::prefix('{tenant:slug}')
                 Route::resource('services', ServiceController::class)
                     ->parameters(['services' => 'service:id_service']);
 
+                // Counters Management - CRUD
+                Route::resource('counters', CounterController::class)
+                    ->parameters(['counters' => 'counter:id_counter']);
+
                 // TODO: Add more dashboard routes here
-                // Route::resource('counters', CounterController::class);
                 // Route::resource('operators', OperatorController::class);
             });
 

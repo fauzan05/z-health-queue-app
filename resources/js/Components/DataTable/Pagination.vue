@@ -20,7 +20,7 @@ const props = defineProps({
                 <span class="font-medium text-white">{{ pagination.to }}</span> 
                 dari 
                 <span class="font-medium text-white">{{ pagination.total }}</span> 
-                <slot name="label">data</slot>
+                &nbsp;<slot name="label">data</slot>
             </div>
 
             <!-- Pagination Links -->

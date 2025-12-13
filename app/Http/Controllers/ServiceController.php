@@ -9,6 +9,7 @@ use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 use Illuminate\Http\RedirectResponse;
+use Laravel\Reverb\Loggers\Log;
 
 class ServiceController extends Controller
 {
@@ -119,7 +120,7 @@ class ServiceController extends Controller
             return redirect()->route('tenant.dashboard.services.index', ['tenant' => $tenant->slug])
                 ->with('success', 'Layanan berhasil ditambahkan.');
         } catch (\Exception $e) {
-            \Log::error('Error creating service: ' . $e->getMessage(), [
+            Log::error('Error creating service: ' . $e->getMessage(), [
                 'tenant_id' => $tenant->id_tenant,
                 'data' => $validated,
             ]);
@@ -164,6 +165,8 @@ class ServiceController extends Controller
             'is_registration' => ['boolean'],
         ]);
 
+        $validated['is_kiosk_visible'] = $validated['is_kiosk_visible'] ?? false;
+
         // Check if letter_code already exists for this tenant (excluding current service)
         $existingService = Service::where('id_tenant', $tenant->id_tenant)
             ->where('letter_code', $validated['letter_code'])
@@ -177,21 +180,6 @@ class ServiceController extends Controller
             ])->withInput();
         }
 
-        // Check if trying to set as registration service
-        if ($validated['is_registration'] ?? false) {
-            $existingRegistration = Service::where('id_tenant', $tenant->id_tenant)
-                ->where('is_registration', true)
-                ->where('id_service', '!=', $service->id_service)
-                ->whereNull('deleted_at')
-                ->first();
-
-            if ($existingRegistration) {
-                return back()->withErrors([
-                    'is_registration' => 'Sudah ada layanan pendaftaran untuk tenant ini: ' . $existingRegistration->name,
-                ])->withInput();
-            }
-        }
-
         try {
             $service->update([
                 'name' => $validated['name'],
@@ -202,10 +190,10 @@ class ServiceController extends Controller
                 'updated_by' => $request->user()->id_user,
             ]);
 
-            return redirect()->route('tenant.services.index', ['tenant' => $tenant->slug])
+            return redirect()->route('tenant.dashboard.services.index', ['tenant' => $tenant->slug])
                 ->with('success', 'Layanan berhasil diperbarui.');
         } catch (\Exception $e) {
-            \Log::error('Error updating service: ' . $e->getMessage(), [
+            Log::error('Error updating service: ' . $e->getMessage(), [
                 'service_id' => $service->id_service,
                 'tenant_id' => $tenant->id_tenant,
                 'data' => $validated,

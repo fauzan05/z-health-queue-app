@@ -209,6 +209,7 @@ const tenantSlug = computed(() => props.tenant.slug);
                 <!-- Flow Type Column -->
                 <template #cell-flow_type="{ item }">
                     <span 
+                        v-if="item.flow_type"
                         :class="[
                             'inline-block px-3 py-1 rounded-full text-xs font-semibold',
                             item.flow_type === 'direct' 
@@ -217,6 +218,9 @@ const tenantSlug = computed(() => props.tenant.slug);
                         ]"
                     >
                         {{ item.flow_type === 'direct' ? 'Langsung' : 'Via Pendaftaran' }}
+                    </span>
+                    <span v-else class="text-white/50 text-sm italic">
+                        Layanan Pendaftaran
                     </span>
                 </template>
 
@@ -267,7 +271,9 @@ const tenantSlug = computed(() => props.tenant.slug);
             <Pagination 
                 v-if="services.data.length > 0"
                 :pagination="services"
-            />
+            >
+                <template #label>layanan</template>
+            </Pagination>
         </div>
 
         <!-- Service Modal -->
