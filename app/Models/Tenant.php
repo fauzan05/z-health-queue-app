@@ -47,6 +47,16 @@ class Tenant extends Model
         return $this->hasMany(User::class, 'id_tenant');
     }
 
+    public function admin()
+    {
+        return $this->hasOne(User::class, 'id_tenant')
+            ->whereHas('role', function ($query) {
+                $query->where('slug', 'admin');
+            })
+            ->with('role')
+            ->oldest(); // Get the first created admin
+    }
+
     public function services()
     {
         return $this->hasMany(Service::class, 'id_tenant');

@@ -78,10 +78,13 @@ Route::prefix('admin')
     ->name('admin.')
     ->group(function () {
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
-
-        // TODO: Add more super admin routes here
-        // Route::resource('/tenants', TenantController::class);
-        // Route::get('/analytics', [AdminAnalyticsController::class, 'index'])->name('analytics');
+        
+        // Tenant Management
+        Route::get('/tenants', [AdminDashboardController::class, 'tenants'])->name('tenants.index');
+        Route::get('/tenants/create', [AdminDashboardController::class, 'createTenant'])->name('tenants.create');
+        Route::post('/tenants', [AdminDashboardController::class, 'storeTenant'])->name('tenants.store');
+        Route::get('/tenants/{tenant}', [AdminDashboardController::class, 'showTenant'])->name('tenants.show');
+        Route::post('/tenants/{tenant}/toggle-status', [AdminDashboardController::class, 'toggleTenantStatus'])->name('tenants.toggle-status');
     });
 
 // ============================================================================
