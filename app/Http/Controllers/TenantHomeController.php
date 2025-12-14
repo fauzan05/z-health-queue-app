@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Tenant;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -14,8 +15,12 @@ class TenantHomeController extends Controller
      */
     public function index(Tenant $tenant): Response
     {
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        $user->load(['role', 'tenant']);
+
         return Inertia::render('Tenant/Home', [
-            'user' => auth()->user()->load(['role', 'tenant']),
+            'user' => $user,
             'tenant' => $tenant,
         ]);
     }

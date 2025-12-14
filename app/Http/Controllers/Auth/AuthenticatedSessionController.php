@@ -35,7 +35,9 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        $user = auth()->user()->load(['tenant', 'role']);
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        $user->load(['tenant', 'role']);
 
         // 1. SUPER ADMIN CHECK (double validation)
         if (is_null($user->id_tenant) && $user->role->slug === 'super-admin') {

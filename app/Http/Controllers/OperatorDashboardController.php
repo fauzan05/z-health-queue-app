@@ -5,8 +5,11 @@ namespace App\Http\Controllers;
 use App\Models\CounterSession;
 use App\Models\QueueEntry;
 use App\Models\Tenant;
+use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -17,7 +20,9 @@ class OperatorDashboardController extends Controller
      */
     public function index(Tenant $tenant): Response
     {
-        $user = auth()->user()->load(['role', 'tenant']);
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        $user->load(['tenant', 'role']);
 
         // Get active counter session for this operator
         $activeSession = CounterSession::where('id_user', $user->id_user)
@@ -45,7 +50,7 @@ class OperatorDashboardController extends Controller
 
             // Get waiting queues for services handled by this counter
             $serviceIds = $counter->services->pluck('id_service')->toArray();
-            
+
             $waitingQueues = QueueEntry::whereIn('id_service', $serviceIds)
                 ->where('status', 'waiting')
                 ->whereDate('created_at', today())
@@ -92,7 +97,7 @@ class OperatorDashboardController extends Controller
      */
     public function callNext(Request $request, Tenant $tenant)
     {
-        $user = auth()->user();
+        $user = Auth::user();
 
         // Get active counter session
         $activeSession = CounterSession::where('id_user', $user->id_user)
@@ -116,7 +121,7 @@ class OperatorDashboardController extends Controller
 
         // Get next waiting queue
         $serviceIds = $activeSession->counter->services->pluck('id_service')->toArray();
-        
+
         $nextQueue = QueueEntry::whereIn('id_service', $serviceIds)
             ->where('status', 'waiting')
             ->whereDate('created_at', today())
@@ -149,7 +154,7 @@ class OperatorDashboardController extends Controller
      */
     public function complete(Request $request, Tenant $tenant)
     {
-        $user = auth()->user();
+        $user = Auth::user();
 
         // Get active counter session
         $activeSession = CounterSession::where('id_user', $user->id_user)
@@ -177,7 +182,7 @@ class OperatorDashboardController extends Controller
             // Check if this is a registration service and needs to be transferred
             $currentService = $currentQueue->service;
             $targetService = $currentQueue->ticket->targetService;
-            
+
             // If current service is registration AND target service is different
             // This means patient needs to be transferred to target service
             if ($currentService->is_registration && $currentService->id_service !== $targetService->id_service) {
@@ -224,7 +229,7 @@ class OperatorDashboardController extends Controller
             }
         } catch (\Exception $e) {
             DB::rollBack();
-            \Log::error('Error completing queue: ' . $e->getMessage());
+            Log::error('Error completing queue: ' . $e->getMessage());
             return back()->withErrors(['error' => 'Terjadi kesalahan saat menyelesaikan antrian.']);
         }
     }
@@ -234,7 +239,7 @@ class OperatorDashboardController extends Controller
      */
     public function skip(Request $request, Tenant $tenant)
     {
-        $user = auth()->user();
+        $user = Auth::user();
 
         // Get active counter session
         $activeSession = CounterSession::where('id_user', $user->id_user)
@@ -258,7 +263,7 @@ class OperatorDashboardController extends Controller
 
         // Get the last queue position for reordering
         $serviceIds = $activeSession->counter->services->pluck('id_service')->toArray();
-        
+
         $lastQueue = QueueEntry::whereIn('id_service', $serviceIds)
             ->whereDate('created_at', today())
             ->whereIn('status', ['waiting', 'skipped'])
