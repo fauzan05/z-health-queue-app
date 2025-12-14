@@ -33,19 +33,21 @@ onMounted(() => {
         .listen('.queue.updated', (e) => {
             console.log('Queue Updated:', e);
             
-            // Refresh page to get latest data
-            router.reload({
-                only: ['currentQueue', 'waitingQueues', 'todayStats'],
-                preserveScroll: true,
-            });
+            // Add small delay before reload to ensure database transaction is committed
+            setTimeout(() => {
+                router.reload({
+                    only: ['currentQueue', 'waitingQueues', 'todayStats'],
+                    preserveScroll: true,
+                });
+            }, 100);
             
             // Optional: Show toast notification
-            if (e.action === 'created') {
+            if (e.action === 'created' && e.queueEntry) {
                 // New queue added
-                console.log('Antrian baru ditambahkan:', e.queue_entry.ticket_code);
-            } else if (e.action === 'called') {
+                console.log('Antrian baru ditambahkan:', e.queueEntry.ticket?.ticket_code);
+            } else if (e.action === 'called' && e.queueEntry) {
                 // Queue called
-                console.log('Antrian dipanggil:', e.queue_entry.ticket_code);
+                console.log('Antrian dipanggil:', e.queueEntry.ticket?.ticket_code);
             }
         });
 });
@@ -58,6 +60,16 @@ onUnmounted(() => {
 });
 
 const callNext = () => {
+    // Jika ada antrian sedang dilayani, konfirmasi dulu
+    if (props.currentQueue && props.waitingQueues.length > 0) {
+        const currentTicket = props.currentQueue.ticket?.ticket_code || 'saat ini';
+        const nextTicket = props.waitingQueues[0]?.ticket?.ticket_code || 'berikutnya';
+        
+        if (!confirm(`Yakin menyelesaikan antrian ${currentTicket} dan memanggil antrian ${nextTicket}?`)) {
+            return;
+        }
+    }
+    
     router.post(route('tenant.operator.call-next', { tenant: route().params.tenant }), {}, {
         preserveScroll: true,
         onError: (errors) => {
@@ -84,6 +96,15 @@ const skip = () => {
         preserveScroll: true,
         onError: (errors) => {
             alert(errors.error || 'Gagal melewati antrian');
+        },
+    });
+};
+
+const recall = () => {
+    router.post(route('tenant.operator.recall', { tenant: route().params.tenant }), {}, {
+        preserveScroll: true,
+        onError: (errors) => {
+            alert(errors.error || 'Gagal memanggil ulang antrian');
         },
     });
 };
@@ -153,40 +174,46 @@ const skip = () => {
                         </div>
 
                         <!-- Action Buttons -->
-                        <div v-if="currentQueue" class="grid grid-cols-3 gap-4">
-                            <button 
-                                @click="complete"
-                                class="bg-green-500 hover:bg-green-600 text-white font-bold py-4 px-6 rounded-xl transition-all duration-200 transform hover:scale-105 shadow-lg"
-                            >
-                                <svg class="w-6 h-6 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                                </svg>
-                                Selesai
-                            </button>
-                            <button 
-                                @click="skip"
-                                class="bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-4 px-6 rounded-xl transition-all duration-200 transform hover:scale-105 shadow-lg"
-                            >
-                                <svg class="w-6 h-6 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 9l3 3m0 0l-3 3m3-3H8m13 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                </svg>
-                                Lewati
-                            </button>
+                        <div v-if="currentQueue" class="space-y-4">
+                            <!-- Primary Actions -->
+                            <div class="grid grid-cols-2 gap-4">
+                                <button 
+                                    @click="recall"
+                                    class="bg-purple-500 hover:bg-purple-600 text-white font-bold py-4 px-6 rounded-xl transition-all duration-200 transform hover:scale-105 shadow-lg"
+                                >
+                                    <svg class="w-6 h-6 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                                    </svg>
+                                    Panggil Ulang
+                                </button>
+                                <button 
+                                    @click="skip"
+                                    class="bg-yellow-500 hover:bg-yellow-600 text-white font-bold py-4 px-6 rounded-xl transition-all duration-200 transform hover:scale-105 shadow-lg"
+                                >
+                                    <svg class="w-6 h-6 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 9l3 3m0 0l-3 3m3-3H8m13 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                    Lewati
+                                </button>
+                            </div>
+                            
+                            <!-- Call Next Button -->
                             <button 
                                 @click="callNext"
                                 :disabled="waitingQueues.length === 0"
                                 :class="[
-                                    'font-bold py-4 px-6 rounded-xl transition-all duration-200 transform shadow-lg',
+                                    'w-full font-bold py-4 px-6 rounded-xl transition-all duration-200 transform shadow-lg',
                                     waitingQueues.length === 0 
                                         ? 'bg-gray-400 cursor-not-allowed opacity-50' 
                                         : 'bg-blue-500 hover:bg-blue-600 text-white hover:scale-105'
                                 ]"
-                                :title="waitingQueues.length === 0 ? 'Tidak ada antrian menunggu' : 'Panggil antrian berikutnya'"
+                                :title="waitingQueues.length === 0 ? 'Tidak ada antrian menunggu' : `Panggil antrian ${waitingQueues[0]?.ticket?.ticket_code}`"
                             >
                                 <svg class="w-6 h-6 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
                                 </svg>
-                                Panggil Berikutnya
+                                <span v-if="waitingQueues.length > 0">Panggil Antrian {{ waitingQueues[0]?.ticket?.ticket_code }}</span>
+                                <span v-else>Tidak Ada Antrian</span>
                             </button>
                         </div>
                         <div v-else class="flex justify-center">
@@ -199,12 +226,13 @@ const skip = () => {
                                         ? 'bg-gray-400 cursor-not-allowed opacity-50' 
                                         : 'bg-blue-500 hover:bg-blue-600 text-white hover:scale-105'
                                 ]"
-                                :title="waitingQueues.length === 0 ? 'Tidak ada antrian menunggu' : 'Panggil antrian berikutnya'"
+                                :title="waitingQueues.length === 0 ? 'Tidak ada antrian menunggu' : `Panggil antrian ${waitingQueues[0]?.ticket?.ticket_code}`"
                             >
                                 <svg class="w-6 h-6 inline-block mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 5l7 7-7 7M5 5l7 7-7 7"/>
                                 </svg>
-                                Panggil Antrian Pertama
+                                <span v-if="waitingQueues.length > 0">Panggil Antrian {{ waitingQueues[0]?.ticket?.ticket_code }}</span>
+                                <span v-else>Tidak Ada Antrian</span>
                             </button>
                         </div>
                     </div>

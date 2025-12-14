@@ -384,11 +384,14 @@ status: waiting
 
 #### **Jam 08:10 - Selesai Pendaftaran → Transfer Otomatis**
 
-8. Operator Pendaftaran klik **"Selesai"**
-9. **Sistem deteksi:** Ini layanan pendaftaran & target berbeda!
-10. **Transfer Otomatis:**
-    - ✅ Update Queue Entry #1: `status = transferred`, `completed_at = now()`
+8. Operator Pendaftaran selesai layani pasien, lalu klik **"Panggil Antrian [Next]"** (misal: PG-002)
+9. **Muncul konfirmasi:** *"Yakin menyelesaikan antrian PG-001 dan memanggil antrian PG-002?"*
+10. Operator klik **OK**
+11. **Sistem otomatis deteksi:** Ini layanan pendaftaran & target berbeda!
+12. **Transfer Otomatis:**
+    - ✅ Update Queue Entry #1: `status = transferred`, `completed_at = now()`, clear `id_counter` & `id_user`
     - ✅ Buat Queue Entry #2: `id_service = Poli Gigi`, `status = waiting`
+    - ✅ Panggil antrian berikutnya (PG-002) di Pendaftaran
 
 **Database:**
 ```sql
@@ -409,7 +412,7 @@ created_at: 2025-12-14 08:10:00
 
 #### **Jam 08:15 - Operator Poli Gigi Memanggil**
 
-11. **Operator Poli Gigi** melihat di dashboard:
+13. **Operator Poli Gigi** melihat di dashboard:
     ```
     Antrian Menunggu:
     ┌──────────────────────────┐
@@ -419,30 +422,33 @@ created_at: 2025-12-14 08:10:00
     └──────────────────────────┘
     ```
 
-12. Operator klik **"Panggil Berikutnya"**
-13. Display monitor: **"Nomor PG-001, silakan ke Loket Poli Gigi"**
-14. Voice: *"Nomor PG nol nol satu, silakan ke Loket Poli Gigi"*
+14. Operator klik **"Panggil Antrian PG-001"** (tombol menampilkan nomor antrian berikutnya)
+15. Display monitor: **"Nomor PG-001, silakan ke Loket Poli Gigi"**
+16. Voice: *"Nomor PG nol nol satu, silakan ke Loket Poli Gigi"*
 
 ---
 
 #### **Jam 08:30 - Selesai Pemeriksaan**
 
-15. Operator Poli Gigi klik **"Selesai"**
-16. **Sistem deteksi:** Ini bukan pendaftaran, ini layanan akhir!
-17. Update: `status = completed`, `completed_at = now()`
-18. ✅ **Proses selesai!**
+17. Operator Poli Gigi selesai layani pasien, lalu klik **"Panggil Antrian [Next]"** (misal: PG-005)
+18. **Muncul konfirmasi:** *"Yakin menyelesaikan antrian PG-001 dan memanggil antrian PG-005?"*
+19. Operator klik **OK**
+20. **Sistem otomatis deteksi:** Ini bukan pendaftaran, ini layanan akhir!
+21. Update: `status = completed`, `completed_at = now()`
+22. Panggil antrian berikutnya (PG-005)
+23. ✅ **Proses selesai!**
 
 ---
 
 ### 📊 Status Queue Entry
 
 | Status | Keterangan | Kapan Digunakan |
-|--------|-----------|-----------------|
+|--------|-----------|-----------------||
 | `waiting` | Menunggu dipanggil | Default saat queue entry dibuat |
 | `called` | Sudah dipanggil tapi belum dilayani | (Optional) Untuk tracking |
-| `serving` | Sedang dilayani | Operator klik "Panggil Berikutnya" |
-| `completed` | Selesai dilayani (layanan akhir) | Operator klik "Selesai" di layanan final |
-| `transferred` | Ditransfer ke layanan lain | Otomatis saat selesai di Pendaftaran |
+| `serving` | Sedang dilayani | Operator klik "Panggil Antrian {Next}" |
+| `completed` | Selesai dilayani (layanan akhir) | Otomatis saat operator klik "Panggil Antrian {Next}" di layanan final (setelah konfirmasi) |
+| `transferred` | Ditransfer ke layanan lain | Otomatis saat operator klik "Panggil Antrian {Next}" di Pendaftaran (setelah konfirmasi) |
 | `skipped` | Dilewati sementara | Operator klik "Lewati" |
 
 ---

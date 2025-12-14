@@ -1,6 +1,7 @@
 <script setup>
 import { Head } from '@inertiajs/vue3';
 import { ref, onMounted, computed } from 'vue';
+import { useQueueAudio } from '@/composables/useQueueAudio';
 
 const props = defineProps({
     tenant: Object,
@@ -11,6 +12,10 @@ const props = defineProps({
 // Use data from props
 const currentQueue = ref(props.currentQueue);
 const upcomingQueues = ref(props.upcomingQueues || []);
+
+// Audio setup
+const { audioUnlocked, unlockAudio, playQueueCall, checkPreviousUnlock } = useQueueAudio();
+const showAudioPrompt = ref(!checkPreviousUnlock());
 
 // Convert YouTube URL to embed format with autoplay and loop
 const getYouTubeEmbedUrl = (url) => {
@@ -41,18 +46,78 @@ const videoEmbedUrl = computed(() => {
     return getYouTubeEmbedUrl(props.tenant?.video_link_path);
 });
 
+const handleUnlockAudio = async () => {
+    const success = await unlockAudio();
+    if (success) {
+        showAudioPrompt.value = false;
+        
+        // Test audio after unlock
+        const testLetterCode = 'A';
+        const testNumber = '001';
+        const testCounter = 'Loket 1';
+        
+        console.log('🎵 Playing test audio...');
+        await playQueueCall(testLetterCode, testNumber, testCounter);
+    }
+};
+
 onMounted(() => {
-    // TODO: Setup WebSocket connection for real-time updates
-    // Echo.channel(`tenant.${props.tenant.slug}.queue`)
-    //     .listen('QueueUpdated', (e) => {
-    //         currentQueue.value = e.queue;
-    //     });
+    // Setup WebSocket connection for real-time updates
+    window.Echo.channel(`queue.${props.tenant.slug}`)
+        .listen('.queue.updated', (e) => {
+            console.log('Queue Updated Event:', e);
+            
+            // When queue is called, play audio and update display
+            if (e.action === 'called' && e.queueEntry) {
+                // Update current queue display
+                const letterCode = e.queueEntry.ticket?.target_service?.letter_code || 'A';
+                const ticketNumber = String(e.queueEntry.ticket?.ticket_number || '000').padStart(props.tenant.ticket_padding_digits || 3, '0');
+                const ticketCode = letterCode + ticketNumber;
+                
+                currentQueue.value = {
+                    number: ticketCode,
+                    service: e.queueEntry.service_name || e.queueEntry.ticket?.target_service?.name,
+                    counter: e.counterName || 'Loket'
+                };
+                
+                // Play audio notification
+                if (audioUnlocked.value) {
+                    playQueueCall(letterCode, ticketNumber, e.counterName || 'Loket');
+                }
+            }
+            
+            // Note: Current queue stays visible until next queue is called
+            // Don't clear on 'completed' or 'transferred' - let it show until new 'called' event
+        });
 });
 </script>
 
 <template>
     <div class="min-h-screen bg-gradient-to-br from-cyan-500 to-blue-600 flex flex-col">
         <Head :title="`Display Antrian - ${tenant.name}`" />
+
+        <!-- Audio Unlock Overlay -->
+        <div v-if="showAudioPrompt" class="fixed inset-0 bg-black/90 z-50 flex items-center justify-center backdrop-blur-sm">
+            <div class="text-center max-w-md px-8">
+                <div class="bg-white/10 backdrop-blur-md rounded-2xl p-12 border-2 border-white/20">
+                    <svg class="w-24 h-24 text-white mx-auto mb-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    </svg>
+                    <h2 class="text-3xl font-bold text-white mb-4">Aktifkan Audio Display</h2>
+                    <p class="text-cyan-100 mb-8 text-lg">
+                        Klik tombol di bawah untuk mengaktifkan audio pemanggilan antrian.
+                        <br><br>
+                        <span class="text-sm text-cyan-200">Hanya perlu dilakukan sekali saat pertama kali membuka halaman.</span>
+                    </p>
+                    <button 
+                        @click="handleUnlockAudio" 
+                        class="bg-gradient-to-r from-green-500 to-emerald-600 hover:from-green-600 hover:to-emerald-700 text-white text-2xl font-bold py-6 px-12 rounded-xl shadow-2xl transform hover:scale-105 transition-all duration-200"
+                    >
+                        🔊 Aktifkan Audio
+                    </button>
+                </div>
+            </div>
+        </div>
 
         <!-- Header -->
         <header class="bg-white/10 backdrop-blur-sm border-b border-white/20 py-4 flex-shrink-0">

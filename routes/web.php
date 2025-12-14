@@ -165,6 +165,7 @@ Route::prefix('{tenant:slug}')
             ->group(function () {
                 Route::get('/dashboard', [OperatorDashboardController::class, 'index'])->name('dashboard');
                 Route::post('/call-next', [OperatorDashboardController::class, 'callNext'])->name('call-next');
+                Route::post('/recall', [OperatorDashboardController::class, 'recall'])->name('recall');
                 Route::post('/complete', [OperatorDashboardController::class, 'complete'])->name('complete');
                 Route::post('/skip', [OperatorDashboardController::class, 'skip'])->name('skip');
             });

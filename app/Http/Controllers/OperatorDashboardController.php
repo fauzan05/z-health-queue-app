@@ -113,10 +113,61 @@ class OperatorDashboardController extends Controller
         $currentQueue = QueueEntry::where('id_counter', $activeSession->counter->id_counter)
             ->where('status', 'serving')
             ->where('id_user', $user->id_user)
+            ->with(['ticket.targetService', 'service'])
             ->first();
 
+        // If there's a current queue, auto-complete it first
         if ($currentQueue) {
-            return back()->withErrors(['error' => 'Selesaikan antrian saat ini terlebih dahulu.']);
+            DB::beginTransaction();
+            try {
+                // Check if this is a registration service and needs to be transferred
+                $currentService = $currentQueue->service;
+                $targetService = $currentQueue->ticket->targetService;
+
+                // If current service is registration AND target service is different
+                if ($currentService->is_registration && $currentService->id_service !== $targetService->id_service) {
+                    // Mark current queue as transferred and clear counter/user assignment
+                    $currentQueue->update([
+                        'status' => 'transferred',
+                        'id_counter' => null,
+                        'id_user' => null,
+                        'completed_at' => now(),
+                        'updated_by' => $user->id_user,
+                    ]);
+
+                    // Create new queue entry for target service
+                    $newQueueEntry = QueueEntry::create([
+                        'id_ticket' => $currentQueue->id_ticket,
+                        'id_service' => $targetService->id_service,
+                        'status' => 'waiting',
+                        'priority' => 0,
+                        'check_in_at' => now(),
+                        'created_by' => $user->id_user,
+                        'updated_by' => $user->id_user,
+                    ]);
+
+                    // Broadcast transferred event
+                    broadcast(new \App\Events\QueueUpdated($currentQueue->fresh(), $tenant->slug, 'transferred'));
+                    // Broadcast new queue created for target service
+                    broadcast(new \App\Events\QueueUpdated($newQueueEntry, $tenant->slug, 'created'));
+                } else {
+                    // This is the final service, mark as completed
+                    $currentQueue->update([
+                        'status' => 'completed',
+                        'completed_at' => now(),
+                        'updated_by' => $user->id_user,
+                    ]);
+
+                    // Broadcast completed event
+                    broadcast(new \App\Events\QueueUpdated($currentQueue->fresh(), $tenant->slug, 'completed'));
+                }
+
+                DB::commit();
+            } catch (\Exception $e) {
+                DB::rollBack();
+                Log::error('Error auto-completing queue: ' . $e->getMessage());
+                return back()->withErrors(['error' => 'Gagal menyelesaikan antrian saat ini.']);
+            }
         }
 
         // Get next waiting queue
@@ -143,10 +194,57 @@ class OperatorDashboardController extends Controller
             'updated_by' => $user->id_user,
         ]);
 
-        // Broadcast queue called event
-        broadcast(new \App\Events\QueueUpdated($nextQueue->fresh(), $tenant->slug, 'called'));
+        // Broadcast queue called event with counter info
+        $nextQueue->refresh();
+        $nextQueue->load(['ticket.targetService', 'counter']);
+        
+        broadcast(new \App\Events\QueueUpdated(
+            $nextQueue, 
+            $tenant->slug, 
+            'called',
+            $activeSession->counter->name
+        ));
 
         return back()->with('success', 'Antrian berhasil dipanggil.');
+    }
+
+    /**
+     * Recall current queue (re-announce without status change)
+     */
+    public function recall(Request $request, Tenant $tenant)
+    {
+        $user = Auth::user();
+
+        // Get active counter session
+        $activeSession = CounterSession::where('id_user', $user->id_user)
+            ->whereNull('closed_at')
+            ->with('counter.services')
+            ->first();
+
+        if (!$activeSession) {
+            return back()->withErrors(['error' => 'Tidak ada sesi aktif.']);
+        }
+
+        // Get current serving queue
+        $currentQueue = QueueEntry::where('id_counter', $activeSession->counter->id_counter)
+            ->where('status', 'serving')
+            ->where('id_user', $user->id_user)
+            ->with(['ticket.targetService', 'counter'])
+            ->first();
+
+        if (!$currentQueue) {
+            return back()->withErrors(['error' => 'Tidak ada antrian yang sedang dilayani.']);
+        }
+
+        // Just broadcast the recall event (no status change)
+        broadcast(new \App\Events\QueueUpdated(
+            $currentQueue, 
+            $tenant->slug, 
+            'called',  // Use 'called' action to trigger audio
+            $activeSession->counter->name
+        ));
+
+        return back()->with('success', 'Antrian berhasil dipanggil ulang.');
     }
 
     /**
@@ -186,9 +284,11 @@ class OperatorDashboardController extends Controller
             // If current service is registration AND target service is different
             // This means patient needs to be transferred to target service
             if ($currentService->is_registration && $currentService->id_service !== $targetService->id_service) {
-                // Mark current queue as transferred
+                // Mark current queue as transferred and clear counter/user assignment
                 $currentQueue->update([
                     'status' => 'transferred',
+                    'id_counter' => null,  // Clear counter assignment
+                    'id_user' => null,      // Clear operator assignment
                     'completed_at' => now(),
                     'updated_by' => $user->id_user,
                 ]);

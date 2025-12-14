@@ -155,14 +155,14 @@ const formatWaitTime = (checkInAt) => {
 
 const getStatusBadge = (status) => {
     const badges = {
-        waiting: { class: 'bg-yellow-100 text-yellow-800', label: 'Menunggu' },
-        called: { class: 'bg-blue-100 text-blue-800', label: 'Dipanggil' },
-        serving: { class: 'bg-indigo-100 text-indigo-800', label: 'Dilayani' },
-        completed: { class: 'bg-green-100 text-green-800', label: 'Selesai' },
-        skipped: { class: 'bg-gray-100 text-gray-800', label: 'Dilewati' },
-        transferred: { class: 'bg-purple-100 text-purple-800', label: 'Ditransfer' },
+        waiting: { class: 'bg-yellow-500/30 text-yellow-100', label: 'Menunggu' },
+        called: { class: 'bg-blue-500/30 text-blue-100', label: 'Dipanggil' },
+        serving: { class: 'bg-indigo-500/30 text-indigo-100', label: 'Dilayani' },
+        completed: { class: 'bg-green-500/30 text-green-100', label: 'Selesai' },
+        skipped: { class: 'bg-gray-500/30 text-gray-100', label: 'Dilewati' },
+        transferred: { class: 'bg-purple-500/30 text-purple-100', label: 'Ditransfer' },
     };
-    return badges[status] || { class: 'bg-gray-100 text-gray-800', label: status };
+    return badges[status] || { class: 'bg-gray-500/30 text-gray-100', label: status };
 };
 </script>
 
@@ -241,80 +241,79 @@ const getStatusBadge = (status) => {
             </div>
         </div>
 
-        <!-- Main Content -->
-        <div class="bg-white/10 backdrop-blur-lg rounded-2xl border border-white/20">
-            <div class="p-6">
-                        <!-- Filters -->
-                        <TableFilters
-                            v-model="filterConfig"
-                            :options="filterOptions"
-                            search-placeholder="Cari nomor antrian..."
-                            @apply="applyFilters"
-                        />
+        <!-- Filters & Search -->
+        <TableFilters
+            v-model="filterConfig"
+            :filters="filterOptions"
+            search-placeholder="Cari nomor antrian..."
+            @update:modelValue="applyFilters"
+            class="mb-5"
+        />
 
-                        <!-- Table -->
-                        <SortableTable
-                            :columns="columns"
-                            :data="queues.data || []"
-                            :sort-field="sortField"
-                            :sort-direction="sortDirection"
-                            :from="queues.from || 1"
-                            @sort="handleSort"
-                        >
-                            <template v-if="queues.data && queues.data.length > 0">
-                                <tr
-                                    v-for="(queue, index) in queues.data"
-                                    :key="queue.id_queue_entry"
-                                    class="hover:bg-gray-50"
-                                >
-                                    <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-500">
-                                        {{ queues.from + index }}
-                                    </td>
-                                    <td class="whitespace-nowrap px-6 py-4 text-sm font-bold text-gray-900">
-                                        {{ queue.ticket?.queue_number || '-' }}
-                                    </td>
-                                    <td class="px-6 py-4 text-sm text-gray-900">
-                                        {{ queue.service?.name || '-' }}
-                                    </td>
-                                    <td class="px-6 py-4 text-sm text-gray-900">
-                                        {{ queue.counter?.name || '-' }}
-                                    </td>
-                                    <td class="whitespace-nowrap px-6 py-4 text-sm">
-                                        <span
-                                            :class="[
-                                                'inline-flex rounded-full px-2 text-xs font-semibold leading-5',
-                                                getStatusBadge(queue.status).class,
-                                            ]"
-                                        >
-                                            {{ getStatusBadge(queue.status).label }}
-                                        </span>
-                                    </td>
-                                    <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-500">
-                                        {{ formatDate(queue.check_in_at) }}
-                                    </td>
-                                    <td class="whitespace-nowrap px-6 py-4 text-sm text-gray-500">
-                                        <span v-if="queue.status === 'waiting' || queue.status === 'called'">
-                                            {{ formatWaitTime(queue.check_in_at) }}
-                                        </span>
-                                        <span v-else>-</span>
-                                    </td>
-                                    <td class="px-6 py-4 text-sm text-gray-500">
-                                        {{ queue.served_by?.name || '-' }}
-                                    </td>
-                                </tr>
-                            </template>
-                            <template v-else>
-                                <tr>
-                                    <td :colspan="columns.length" class="px-6 py-4 text-center text-sm text-gray-500">
-                                        Tidak ada data antrian
-                                    </td>
-                                </tr>
-                            </template>
-                        </SortableTable>
+        <!-- Main Content Table -->
+        <SortableTable
+            :columns="columns"
+            :data="queues.data || []"
+            :sort-field="sortField"
+            :sort-direction="sortDirection"
+            :from="queues.from || 1"
+            empty-message="Tidak ada data antrian"
+            @sort="handleSort"
+        >
+            <!-- Number Column -->
+            <template #cell-number="{ index, from }">
+                <span class="text-white">{{ from + index }}</span>
+            </template>
 
-                        <!-- Pagination -->
-                        <Pagination :pagination="queues" />
-                    </div>
-                </div>
+            <!-- Queue Number Column -->
+            <template #cell-queue_number="{ item }">
+                <span class="text-white font-bold">{{ item.ticket?.queue_number || '-' }}</span>
+            </template>
+
+            <!-- Service Column -->
+            <template #cell-service="{ item }">
+                <span class="text-white">{{ item.service?.name || '-' }}</span>
+            </template>
+
+            <!-- Counter Column -->
+            <template #cell-counter="{ item }">
+                <span class="text-white">{{ item.counter?.name || '-' }}</span>
+            </template>
+
+            <!-- Status Column -->
+            <template #cell-status="{ item }">
+                <span
+                    :class="[
+                        'inline-block px-3 py-1 rounded-full text-xs font-semibold',
+                        getStatusBadge(item.status).class,
+                    ]"
+                >
+                    {{ getStatusBadge(item.status).label }}
+                </span>
+            </template>
+
+            <!-- Check In Column -->
+            <template #cell-check_in_at="{ item }">
+                <span class="text-white text-sm">{{ formatDate(item.check_in_at) }}</span>
+            </template>
+
+            <!-- Wait Time Column -->
+            <template #cell-wait_time="{ item }">
+                <span class="text-white text-sm">
+                    <span v-if="item.status === 'waiting' || item.status === 'called'">
+                        {{ formatWaitTime(item.check_in_at) }}
+                    </span>
+                    <span v-else>-</span>
+                </span>
+            </template>
+
+            <!-- Served By Column -->
+            <template #cell-served_by="{ item }">
+                <span class="text-white text-sm">{{ item.served_by?.name || '-' }}</span>
+            </template>
+        </SortableTable>
+
+        <!-- Pagination -->
+        <Pagination :pagination="queues" />
     </DashboardLayout>
 </template>

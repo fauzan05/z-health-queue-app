@@ -19,15 +19,17 @@ class QueueUpdated implements ShouldBroadcast
     public $queueEntry;
     public $tenantSlug;
     public $action; // 'created', 'called', 'completed', 'transferred', 'skipped'
+    public $counterName;
 
     /**
      * Create a new event instance.
      */
-    public function __construct(QueueEntry $queueEntry, string $tenantSlug, string $action = 'created')
+    public function __construct(QueueEntry $queueEntry, string $tenantSlug, string $action = 'created', ?string $counterName = null)
     {
-        $this->queueEntry = $queueEntry->load(['ticket.targetService', 'service']);
+        $this->queueEntry = $queueEntry->load(['ticket.targetService', 'service', 'counter']);
         $this->tenantSlug = $tenantSlug;
         $this->action = $action;
+        $this->counterName = $counterName ?? $queueEntry->counter?->name;
     }
 
     /**
@@ -57,19 +59,22 @@ class QueueUpdated implements ShouldBroadcast
     {
         return [
             'action' => $this->action,
-            'queue_entry' => [
+            'queueEntry' => [
                 'id' => $this->queueEntry->id_queue_entry,
                 'status' => $this->queueEntry->status,
                 'service_id' => $this->queueEntry->id_service,
                 'service_name' => $this->queueEntry->service->name,
-                'ticket_code' => $this->queueEntry->ticket->ticket_code,
-                'ticket_number' => $this->queueEntry->ticket->ticket_number,
-                'target_service' => [
-                    'name' => $this->queueEntry->ticket->targetService->name,
-                    'letter_code' => $this->queueEntry->ticket->targetService->letter_code,
+                'ticket' => [
+                    'ticket_code' => $this->queueEntry->ticket->ticket_code,
+                    'ticket_number' => $this->queueEntry->ticket->ticket_number,
+                    'target_service' => [
+                        'name' => $this->queueEntry->ticket->targetService->name,
+                        'letter_code' => $this->queueEntry->ticket->targetService->letter_code,
+                    ],
                 ],
                 'created_at' => $this->queueEntry->created_at,
             ],
+            'counterName' => $this->counterName,
         ];
     }
 }
