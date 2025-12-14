@@ -51,11 +51,11 @@ onMounted(() => {
 </script>
 
 <template>
-    <div class="min-h-screen bg-gradient-to-br from-cyan-500 to-blue-600">
+    <div class="min-h-screen bg-gradient-to-br from-cyan-500 to-blue-600 flex flex-col">
         <Head :title="`Display Antrian - ${tenant.name}`" />
 
         <!-- Header -->
-        <header class="bg-white/10 backdrop-blur-sm border-b border-white/20 py-4">
+        <header class="bg-white/10 backdrop-blur-sm border-b border-white/20 py-4 flex-shrink-0">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="flex justify-between items-center">
                     <h1 class="text-3xl font-bold text-white">{{ tenant.name }}</h1>
@@ -67,7 +67,7 @@ onMounted(() => {
         </header>
 
         <!-- Main Display -->
-        <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <!-- Two Column Layout: Queue (Left) and Video (Right) -->
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
                 <!-- Left Section: Queue Display -->
@@ -145,7 +145,7 @@ onMounted(() => {
             </div>
 
             <!-- Marquee Info -->
-            <div class="mt-8 bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/20 overflow-hidden">
+            <div class="bg-white/10 backdrop-blur-sm rounded-xl p-4 border border-white/20 overflow-hidden">
                 <div class="marquee">
                     <p class="text-white text-xl inline-block animate-marquee whitespace-nowrap">
                         Selamat datang di {{ tenant.name }} • Mohon perhatikan nomor antrian Anda di layar • Harap tenang menunggu giliran dipanggil • Terima kasih atas kesabaran Anda
@@ -155,7 +155,7 @@ onMounted(() => {
         </main>
 
         <!-- Footer -->
-        <footer class="absolute bottom-0 w-full bg-white/5 backdrop-blur-sm py-4">
+        <footer class="bg-white/5 backdrop-blur-sm py-4 flex-shrink-0 mt-auto">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
                 <p class="text-cyan-100 text-sm">
                     {{ new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }) }}

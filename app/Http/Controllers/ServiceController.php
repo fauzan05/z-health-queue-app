@@ -84,7 +84,7 @@ class ServiceController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'letter_code' => ['required', 'size:3', 'regex:/^[A-Z0-9]{3}$/'],
+            'letter_code' => ['required', 'string', 'min:1', 'max:3', 'regex:/^[A-Z0-9]{1,3}$/'],
             'flow_type' => ['nullable', 'in:direct,via_registration'],
             'is_kiosk_visible' => ['nullable', 'boolean'],
             'is_registration' => ['boolean'],
@@ -159,7 +159,7 @@ class ServiceController extends Controller
 
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:100'],
-            'letter_code' => ['required', 'string', 'size:3', 'regex:/^[A-Z0-9]{3}$/'],
+            'letter_code' => ['required', 'string', 'min:1', 'max:3', 'regex:/^[A-Z0-9]{1,3}$/'],
             'flow_type' => ['nullable', 'in:direct,via_registration'],
             'is_kiosk_visible' => ['nullable', 'boolean'],
             'is_registration' => ['boolean'],

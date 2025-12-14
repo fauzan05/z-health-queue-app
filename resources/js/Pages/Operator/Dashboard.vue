@@ -1,6 +1,6 @@
 <script setup>
 import { Head, Link, router } from '@inertiajs/vue3';
-import { computed } from 'vue';
+import { computed, onMounted, onUnmounted } from 'vue';
 
 const props = defineProps({
     user: Object,
@@ -23,6 +23,39 @@ const formatTimeAgo = (date) => {
 };
 
 const hasActiveSession = computed(() => !!props.activeSession);
+
+// WebSocket Listener
+let channel = null;
+
+onMounted(() => {
+    // Subscribe to queue updates for this tenant
+    channel = window.Echo.channel(`queue.${props.tenant.slug}`)
+        .listen('.queue.updated', (e) => {
+            console.log('Queue Updated:', e);
+            
+            // Refresh page to get latest data
+            router.reload({
+                only: ['currentQueue', 'waitingQueues', 'todayStats'],
+                preserveScroll: true,
+            });
+            
+            // Optional: Show toast notification
+            if (e.action === 'created') {
+                // New queue added
+                console.log('Antrian baru ditambahkan:', e.queue_entry.ticket_code);
+            } else if (e.action === 'called') {
+                // Queue called
+                console.log('Antrian dipanggil:', e.queue_entry.ticket_code);
+            }
+        });
+});
+
+onUnmounted(() => {
+    // Unsubscribe when component is destroyed
+    if (channel) {
+        window.Echo.leave(`queue.${props.tenant.slug}`);
+    }
+});
 
 const callNext = () => {
     router.post(route('tenant.operator.call-next', { tenant: route().params.tenant }), {}, {
@@ -107,9 +140,9 @@ const skip = () => {
                         <div v-if="currentQueue" class="bg-gradient-to-br from-yellow-400 to-orange-500 rounded-2xl p-12 text-center mb-6">
                             <p class="text-white text-lg mb-2">Nomor Antrian</p>
                             <p class="text-white text-8xl font-bold mb-2">
-                                {{ currentQueue.ticket.service.letter_code }}{{ String(currentQueue.ticket.queue_number).padStart(tenant.ticket_padding_digits || 3, '0') }}
+                                {{ currentQueue.ticket.target_service.letter_code }}{{ String(currentQueue.ticket.ticket_number).padStart(tenant.ticket_padding_digits || 3, '0') }}
                             </p>
-                            <p class="text-white text-xl">{{ currentQueue.ticket.service.name }}</p>
+                            <p class="text-white text-xl">{{ currentQueue.ticket.target_service.name }}</p>
                         </div>
                         <div v-else class="bg-white/10 rounded-2xl p-12 text-center mb-6">
                             <svg class="w-16 h-16 text-white/50 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -187,9 +220,9 @@ const skip = () => {
                             >
                                 <div>
                                     <p class="text-white font-bold text-xl">
-                                        {{ queue.ticket.service.letter_code }}{{ String(queue.ticket.queue_number).padStart(tenant.ticket_padding_digits || 3, '0') }}
+                                        {{ queue.ticket.target_service.letter_code }}{{ String(queue.ticket.ticket_number).padStart(tenant.ticket_padding_digits || 3, '0') }}
                                     </p>
-                                    <p class="text-indigo-200 text-sm">{{ queue.ticket.service.name }}</p>
+                                    <p class="text-indigo-200 text-sm">{{ queue.ticket.target_service.name }}</p>
                                 </div>
                                 <span class="text-indigo-200 text-sm">{{ formatTimeAgo(queue.created_at) }}</span>
                             </div>

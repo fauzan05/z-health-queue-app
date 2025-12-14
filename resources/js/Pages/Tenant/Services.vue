@@ -1,5 +1,5 @@
 <script setup>
-import { Head } from '@inertiajs/vue3';
+import { Head, router } from '@inertiajs/vue3';
 import { ref } from 'vue';
 
 const props = defineProps({
@@ -8,11 +8,49 @@ const props = defineProps({
 });
 
 const selectedService = ref(null);
+const showModal = ref(false);
+const customerName = ref('');
+const customerPhone = ref('');
+const isGenerating = ref(false);
 
 const selectService = (service) => {
     selectedService.value = service;
-    // TODO: Call API to generate ticket
-    console.log('Selected service:', service);
+    showModal.value = true;
+};
+
+const closeModal = () => {
+    showModal.value = false;
+    selectedService.value = null;
+    customerName.value = '';
+    customerPhone.value = '';
+};
+
+const generateTicket = () => {
+    if (isGenerating.value) return;
+    
+    isGenerating.value = true;
+    
+    // Use Inertia to post - server will redirect to download
+    router.post(
+        route('tenant.kiosk.generate-ticket', { tenant: route().params.tenant }),
+        {
+            id_service: selectedService.value.id_service,
+            customer_name: customerName.value || null,
+            customer_phone: customerPhone.value || null,
+        },
+        {
+            onSuccess: () => {
+                closeModal();
+            },
+            onError: (errors) => {
+                console.error('Error:', errors);
+                alert(errors.error || 'Gagal membuat tiket. Silakan coba lagi.');
+            },
+            onFinish: () => {
+                isGenerating.value = false;
+            },
+        }
+    );
 };
 </script>
 
@@ -105,5 +143,75 @@ const selectService = (service) => {
                 </ul>
             </div>
         </main>
+
+        <!-- Modal Konfirmasi -->
+        <div v-if="showModal" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm" @click="closeModal">
+            <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 transform transition-all" @click.stop>
+                <!-- Close Button -->
+                <button @click="closeModal" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+
+                <!-- Header -->
+                <div class="text-center mb-6">
+                    <div class="bg-gradient-to-br from-emerald-400 to-emerald-600 rounded-2xl p-4 inline-block mb-4">
+                        <svg class="w-12 h-12 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                        </svg>
+                    </div>
+                    <h3 class="text-2xl font-bold text-gray-800 mb-2">Konfirmasi Layanan</h3>
+                    <p class="text-gray-600">{{ selectedService?.name }}</p>
+                </div>
+
+                <!-- Form -->
+                <div class="space-y-4 mb-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Nama (Opsional)</label>
+                        <input
+                            v-model="customerName"
+                            type="text"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                            placeholder="Masukkan nama Anda"
+                        />
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">No. Telepon (Opsional)</label>
+                        <input
+                            v-model="customerPhone"
+                            type="text"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500"
+                            placeholder="Masukkan nomor telepon"
+                        />
+                    </div>
+                </div>
+
+                <!-- Buttons -->
+                <div class="flex gap-3">
+                    <button
+                        @click="closeModal"
+                        class="flex-1 px-6 py-3 rounded-lg border-2 border-gray-300 text-gray-700 font-semibold hover:bg-gray-50 transition"
+                        :disabled="isGenerating"
+                    >
+                        Batal
+                    </button>
+                    <button
+                        @click="generateTicket"
+                        class="flex-1 px-6 py-3 rounded-lg bg-gradient-to-r from-emerald-500 to-emerald-600 text-white font-semibold hover:from-emerald-600 hover:to-emerald-700 transition disabled:opacity-50 disabled:cursor-not-allowed"
+                        :disabled="isGenerating"
+                    >
+                        <span v-if="isGenerating">
+                            <svg class="animate-spin -ml-1 mr-2 h-5 w-5 text-white inline-block" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            Membuat Tiket...
+                        </span>
+                        <span v-else>Ambil Tiket</span>
+                    </button>
+                </div>
+            </div>
+        </div>
     </div>
 </template>

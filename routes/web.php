@@ -100,6 +100,10 @@ Route::prefix('{tenant:slug}')
         // Service Kiosk - Public page for taking tickets
         Route::get('/kiosk', [ServiceKioskController::class, 'index'])
             ->name('kiosk');
+        Route::post('/kiosk/generate-ticket', [ServiceKioskController::class, 'generateTicket'])
+            ->name('kiosk.generate-ticket');
+        Route::get('/kiosk/download-ticket/{ticket}', [ServiceKioskController::class, 'downloadTicket'])
+            ->name('kiosk.download-ticket');
 
         // Queue Display Monitor - Public page for viewing queue
         Route::get('/display', [QueueDisplayController::class, 'index'])

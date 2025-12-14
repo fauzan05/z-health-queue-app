@@ -40,7 +40,7 @@ class OperatorDashboardController extends Controller
             $currentQueue = QueueEntry::where('id_counter', $counter->id_counter)
                 ->where('status', 'serving')
                 ->where('id_user', $user->id_user)
-                ->with(['ticket.service'])
+                ->with(['ticket.targetService'])
                 ->first();
 
             // Get waiting queues for services handled by this counter
@@ -49,7 +49,7 @@ class OperatorDashboardController extends Controller
             $waitingQueues = QueueEntry::whereIn('id_service', $serviceIds)
                 ->where('status', 'waiting')
                 ->whereDate('created_at', today())
-                ->with(['ticket.service'])
+                ->with(['ticket.targetService'])
                 ->orderBy('created_at', 'asc')
                 ->limit(10)
                 ->get();
@@ -138,6 +138,9 @@ class OperatorDashboardController extends Controller
             'updated_by' => $user->id_user,
         ]);
 
+        // Broadcast queue called event
+        broadcast(new \App\Events\QueueUpdated($nextQueue->fresh(), $tenant->slug, 'called'));
+
         return back()->with('success', 'Antrian berhasil dipanggil.');
     }
 
@@ -151,6 +154,7 @@ class OperatorDashboardController extends Controller
         // Get active counter session
         $activeSession = CounterSession::where('id_user', $user->id_user)
             ->whereNull('closed_at')
+            ->with('counter.services')
             ->first();
 
         if (!$activeSession) {
@@ -161,20 +165,68 @@ class OperatorDashboardController extends Controller
         $currentQueue = QueueEntry::where('id_counter', $activeSession->counter->id_counter)
             ->where('status', 'serving')
             ->where('id_user', $user->id_user)
+            ->with(['ticket.targetService', 'service'])
             ->first();
 
         if (!$currentQueue) {
             return back()->withErrors(['error' => 'Tidak ada antrian yang sedang dilayani.']);
         }
 
-        // Complete the queue
-        $currentQueue->update([
-            'status' => 'completed',
-            'completed_at' => now(),
-            'updated_by' => $user->id_user,
-        ]);
+        DB::beginTransaction();
+        try {
+            // Check if this is a registration service and needs to be transferred
+            $currentService = $currentQueue->service;
+            $targetService = $currentQueue->ticket->targetService;
+            
+            // If current service is registration AND target service is different
+            // This means patient needs to be transferred to target service
+            if ($currentService->is_registration && $currentService->id_service !== $targetService->id_service) {
+                // Mark current queue as transferred
+                $currentQueue->update([
+                    'status' => 'transferred',
+                    'completed_at' => now(),
+                    'updated_by' => $user->id_user,
+                ]);
 
-        return back()->with('success', 'Antrian berhasil diselesaikan.');
+                // Create new queue entry for target service
+                $newQueueEntry = QueueEntry::create([
+                    'id_ticket' => $currentQueue->id_ticket,
+                    'id_service' => $targetService->id_service,
+                    'status' => 'waiting',
+                    'priority' => 0,
+                    'check_in_at' => now(),
+                    'created_by' => $user->id_user,
+                    'updated_by' => $user->id_user,
+                ]);
+
+                DB::commit();
+
+                // Broadcast transferred event
+                broadcast(new \App\Events\QueueUpdated($currentQueue->fresh(), $tenant->slug, 'transferred'));
+                // Broadcast new queue created for target service
+                broadcast(new \App\Events\QueueUpdated($newQueueEntry, $tenant->slug, 'created'));
+
+                return back()->with('success', 'Pasien berhasil ditransfer ke ' . $targetService->name . '.');
+            } else {
+                // This is the final service, mark as completed
+                $currentQueue->update([
+                    'status' => 'completed',
+                    'completed_at' => now(),
+                    'updated_by' => $user->id_user,
+                ]);
+
+                DB::commit();
+
+                // Broadcast completed event
+                broadcast(new \App\Events\QueueUpdated($currentQueue->fresh(), $tenant->slug, 'completed'));
+
+                return back()->with('success', 'Antrian berhasil diselesaikan.');
+            }
+        } catch (\Exception $e) {
+            DB::rollBack();
+            \Log::error('Error completing queue: ' . $e->getMessage());
+            return back()->withErrors(['error' => 'Terjadi kesalahan saat menyelesaikan antrian.']);
+        }
     }
 
     /**
@@ -222,6 +274,9 @@ class OperatorDashboardController extends Controller
             'created_at' => $lastQueue ? $lastQueue->created_at->addSecond() : now(),
             'updated_by' => $user->id_user,
         ]);
+
+        // Broadcast skipped event
+        broadcast(new \App\Events\QueueUpdated($currentQueue->fresh(), $tenant->slug, 'skipped'));
 
         return back()->with('success', 'Antrian berhasil dilewati dan dipindahkan ke posisi terakhir.');
     }

@@ -15,11 +15,14 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
-
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
+        $this->call([
+            TenantSeeder::class,      // Buat tenant dulu
+            RoleSeeder::class,         // Baru buat roles berdasarkan tenant
+            SuperAdminSeeder::class,   // Buat super admin
+            AdminSeeder::class,        // Buat admin untuk setiap tenant
+            ServiceSeeder::class,      // Buat services untuk setiap tenant
+            CounterSeeder::class,      // Buat counters untuk setiap tenant
+            OperatorSeeder::class,     // Buat operators untuk setiap tenant
         ]);
     }
 }

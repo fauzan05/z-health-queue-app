@@ -171,19 +171,19 @@ const close = () => {
 
                                 <!-- Kode Layanan -->
                                 <div>
-                                    <InputLabel for="letter_code" value="Kode Layanan (3 karakter)" class="text-white" />
+                                    <InputLabel for="letter_code" value="Kode Layanan (1-3 karakter)" class="text-white" />
                                     <TextInput
                                         id="letter_code"
                                         v-model="form.letter_code"
                                         type="text"
                                         class="mt-1 block w-full bg-white/10 border-white/20 text-white placeholder-white/50 focus:border-blue-400 focus:ring-blue-400 uppercase"
-                                        placeholder="PG, ADM, PE1, dll"
+                                        placeholder="A, PG, ADM, PE1, dll"
                                         maxlength="3"
                                         required
                                         @input="form.letter_code = form.letter_code.toUpperCase()"
                                     />
                                     <p class="mt-1 text-sm text-blue-200">
-                                        Kode harus terdiri dari 3 karakter huruf/angka kapital (contoh: PG, PE1, A01)
+                                        Kode harus terdiri dari 1-3 karakter huruf/angka kapital (contoh: A, PG, PE1, A01)
                                     </p>
                                 </div>
 

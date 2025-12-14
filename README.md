@@ -125,9 +125,15 @@ BROADCAST_CONNECTION=reverb
 REVERB_APP_ID=my-app-id
 REVERB_APP_KEY=my-app-key
 REVERB_APP_SECRET=my-app-secret
-REVERB_HOST="localhost"
+REVERB_HOST=localhost
 REVERB_PORT=8080
 REVERB_SCHEME=http
+
+# Frontend WebSocket (harus sama dengan backend)
+VITE_REVERB_APP_KEY="${REVERB_APP_KEY}"
+VITE_REVERB_HOST="${REVERB_HOST}"
+VITE_REVERB_PORT="${REVERB_PORT}"
+VITE_REVERB_SCHEME="${REVERB_SCHEME}"
 
 # Drivers (No Redis Required)
 CACHE_STORE=file
@@ -242,6 +248,256 @@ Sistem menggunakan **SaaS Multi-Tenant** dengan verifikasi email otomatis:
 - ✅ Fitur resend code jika email tidak diterima
 - ✅ Fitur **Forgot Password** dengan reset link via email
 - ✅ Data tenant terisolasi (multi-tenant)
+
+---
+
+## 🎯 Queue Flow System
+
+Sistem antrian Z Health Queue dirancang dengan **2 tipe alur layanan** untuk mengakomodasi berbagai kebutuhan klinik/rumah sakit.
+
+### 📌 Konsep Dasar
+
+<table>
+<tr>
+<td width="50%">
+
+#### 🎫 **Ticket (Tiket)**
+- Identitas pasien yang **TETAP** dari awal hingga akhir
+- Berisi nomor antrian (contoh: `PG-001`, `B-042`)
+- Menyimpan **target_service_id** (tujuan akhir layanan)
+- Tidak berubah meskipun pasien berpindah antar layanan
+
+</td>
+<td width="50%">
+
+#### 📝 **Queue Entry (Entri Antrian)**
+- Posisi pasien saat ini dalam antrian
+- Satu ticket bisa memiliki **lebih dari 1 queue entry**
+- Menyimpan **id_service** (layanan saat ini)
+- Berubah ketika pasien dipindahkan (transferred)
+
+</td>
+</tr>
+</table>
+
+---
+
+### 🔄 Tipe Alur Layanan
+
+#### **1️⃣ Alur Langsung (Direct Flow)**
+
+Pasien langsung masuk ke antrian layanan yang dipilih.
+
+```mermaid
+graph LR
+    A[Pasien Ambil Tiket] --> B[Antrian Poli Umum]
+    B --> C[Dilayani Dokter]
+    C --> D[Selesai]
+    
+    style A fill:#4CAF50
+    style D fill:#2196F3
+```
+
+**Contoh:** Pasien klik **"Poli Umum"** → Langsung antri di Poli Umum.
+
+| Tahap | Ticket | Queue Entry | Status |
+|-------|--------|-------------|--------|
+| Ambil Tiket | `B-001` (target: Poli Umum) | id_service: Poli Umum | `waiting` |
+| Dipanggil | `B-001` | id_service: Poli Umum | `serving` |
+| Selesai | `B-001` | id_service: Poli Umum | `completed` ✅ |
+
+---
+
+#### **2️⃣ Alur Via Pendaftaran (Via Registration Flow)**
+
+Pasien harus melalui **Pendaftaran** dulu sebelum ke layanan tujuan.
+
+```mermaid
+graph LR
+    A[Pasien Ambil Tiket<br/>Poli Gigi] --> B[Antrian Pendaftaran]
+    B --> C[Dilayani Pendaftaran]
+    C --> D[Transfer Otomatis]
+    D --> E[Antrian Poli Gigi]
+    E --> F[Dilayani Dokter Gigi]
+    F --> G[Selesai]
+    
+    style A fill:#4CAF50
+    style D fill:#FF9800
+    style G fill:#2196F3
+```
+
+**Contoh:** Pasien klik **"Poli Gigi"** → Antri di Pendaftaran dulu → Otomatis pindah ke Poli Gigi.
+
+| Tahap | Ticket | Queue Entry #1 | Queue Entry #2 | Status |
+|-------|--------|----------------|----------------|--------|
+| Ambil Tiket | `PG-001`<br/>(target: Poli Gigi) | id_service: **Pendaftaran** | - | `waiting` |
+| Dipanggil Pendaftaran | `PG-001` | id_service: Pendaftaran | - | `serving` |
+| Selesai Pendaftaran | `PG-001` | id_service: Pendaftaran | id_service: **Poli Gigi** | `transferred` → `waiting` |
+| Dipanggil Poli Gigi | `PG-001` | - | id_service: Poli Gigi | `serving` |
+| Selesai Poli Gigi | `PG-001` | - | id_service: Poli Gigi | `completed` ✅ |
+
+---
+
+### 🎬 Skenario Lengkap: Pasien Via Pendaftaran
+
+#### **Jam 08:00 - Pasien Ambil Tiket**
+
+1. Pasien datang ke **Kiosk** dan klik layanan **"Poli Gigi"**
+2. Sistem:
+   - ✅ Cek: Poli Gigi memiliki `flow_type = 'via_registration'`
+   - ✅ Buat **Ticket**: `PG-001` dengan `target_service_id = Poli Gigi`
+   - ✅ Buat **Queue Entry**: `id_service = Pendaftaran`, `status = waiting`
+   - ✅ Print tiket fisik dengan nomor **PG-001**
+
+**Database:**
+```sql
+-- tickets table
+ticket_code: PG-001
+target_service_id: uuid-poli-gigi
+
+-- queue_entries table (Entry #1)
+id_ticket: uuid-ticket-pg001
+id_service: uuid-pendaftaran
+status: waiting
+```
+
+---
+
+#### **Jam 08:05 - Operator Pendaftaran Memanggil**
+
+3. **Operator Pendaftaran** melihat di dashboard:
+   ```
+   Antrian Menunggu:
+   ┌──────────────────────────┐
+   │ PG-001                  │ ← Operator lihat nomor ini
+   │ Tujuan: Poli Gigi       │ ← Info tujuan akhir
+   │ Menunggu 5 menit        │
+   └──────────────────────────┘
+   ```
+
+4. Operator klik **"Panggil Berikutnya"**
+5. Sistem update: `status = serving`, `called_at = now()`, `served_at = now()`
+6. Display monitor menampilkan: **"Nomor PG-001, silakan ke Loket Pendaftaran"**
+7. Voice announcement: *"Nomor PG nol nol satu, silakan ke Loket Pendaftaran"*
+
+---
+
+#### **Jam 08:10 - Selesai Pendaftaran → Transfer Otomatis**
+
+8. Operator Pendaftaran klik **"Selesai"**
+9. **Sistem deteksi:** Ini layanan pendaftaran & target berbeda!
+10. **Transfer Otomatis:**
+    - ✅ Update Queue Entry #1: `status = transferred`, `completed_at = now()`
+    - ✅ Buat Queue Entry #2: `id_service = Poli Gigi`, `status = waiting`
+
+**Database:**
+```sql
+-- queue_entries table
+-- Entry #1 (Pendaftaran)
+id_service: uuid-pendaftaran
+status: transferred
+completed_at: 2025-12-14 08:10:00
+
+-- Entry #2 (Poli Gigi) ← BARU DIBUAT OTOMATIS
+id_ticket: uuid-ticket-pg001  ← Masih ticket yang sama!
+id_service: uuid-poli-gigi
+status: waiting
+created_at: 2025-12-14 08:10:00
+```
+
+---
+
+#### **Jam 08:15 - Operator Poli Gigi Memanggil**
+
+11. **Operator Poli Gigi** melihat di dashboard:
+    ```
+    Antrian Menunggu:
+    ┌──────────────────────────┐
+    │ PG-001                  │ ← NOMOR TETAP SAMA!
+    │ Poli Gigi               │
+    │ Menunggu 5 menit        │
+    └──────────────────────────┘
+    ```
+
+12. Operator klik **"Panggil Berikutnya"**
+13. Display monitor: **"Nomor PG-001, silakan ke Loket Poli Gigi"**
+14. Voice: *"Nomor PG nol nol satu, silakan ke Loket Poli Gigi"*
+
+---
+
+#### **Jam 08:30 - Selesai Pemeriksaan**
+
+15. Operator Poli Gigi klik **"Selesai"**
+16. **Sistem deteksi:** Ini bukan pendaftaran, ini layanan akhir!
+17. Update: `status = completed`, `completed_at = now()`
+18. ✅ **Proses selesai!**
+
+---
+
+### 📊 Status Queue Entry
+
+| Status | Keterangan | Kapan Digunakan |
+|--------|-----------|-----------------|
+| `waiting` | Menunggu dipanggil | Default saat queue entry dibuat |
+| `called` | Sudah dipanggil tapi belum dilayani | (Optional) Untuk tracking |
+| `serving` | Sedang dilayani | Operator klik "Panggil Berikutnya" |
+| `completed` | Selesai dilayani (layanan akhir) | Operator klik "Selesai" di layanan final |
+| `transferred` | Ditransfer ke layanan lain | Otomatis saat selesai di Pendaftaran |
+| `skipped` | Dilewati sementara | Operator klik "Lewati" |
+
+---
+
+### 🔧 Konfigurasi Layanan
+
+#### **Membuat Layanan Pendaftaran**
+```
+Nama: Pendaftaran
+Kode: A
+☑️ Ini adalah layanan Pendaftaran
+```
+
+#### **Membuat Layanan dengan Alur Langsung**
+```
+Nama: Poli Umum
+Kode: B
+Tipe Alur: ⚪ Langsung
+☑️ Tampilkan di layar kiosk
+```
+
+#### **Membuat Layanan dengan Alur Via Pendaftaran**
+```
+Nama: Poli Gigi
+Kode: PG
+Tipe Alur: ⚪ Via Pendaftaran
+☑️ Tampilkan di layar kiosk
+```
+
+---
+
+### 💡 Keunggulan Sistem
+
+<table>
+<tr>
+<td width="33%">
+
+#### ✅ **Nomor Tetap**
+Pasien tidak bingung karena nomor tiket **tidak berubah** dari awal sampai selesai
+
+</td>
+<td width="33%">
+
+#### ✅ **Tracking Lengkap**
+Sistem mencatat waktu di setiap layanan untuk analisis dan laporan
+
+</td>
+<td width="33%">
+
+#### ✅ **Fleksibel**
+Bisa handle berbagai flow: langsung, via pendaftaran, multi-layanan
+
+</td>
+</tr>
+</table>
 
 ---
 
