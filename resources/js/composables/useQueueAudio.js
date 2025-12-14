@@ -78,11 +78,11 @@ export function useQueueAudio() {
             }
 
             // 2. Text-to-Speech for queue number
-            const text = `${letterCode} ${number}, silakan menuju ${counterName}`;
+            const text = `Nomor antrian ${letterCode} ${number}, silakan menuju ${counterName}`;
             
             const utterance = new SpeechSynthesisUtterance(text);
             utterance.lang = 'id-ID';
-            utterance.rate = 0.85; // Slightly slower for clarity
+            utterance.rate = 0.6; // Slightly slower for clarity
             utterance.pitch = 1;
             utterance.volume = 1;
 
