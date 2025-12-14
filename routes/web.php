@@ -112,6 +112,12 @@ Route::prefix('{tenant:slug}')
         Route::get('/display', [QueueDisplayController::class, 'index'])
             ->name('display');
 
+        // Queue Tracking - Public page for tracking queue status via QR code
+        Route::get('/track/{ticket}', [\App\Http\Controllers\QueueTrackingController::class, 'show'])
+            ->name('track.show');
+        Route::get('/track/{ticket}/status', [\App\Http\Controllers\QueueTrackingController::class, 'status'])
+            ->name('track.status');
+
         // --------------------------------------------------------------------
         // TENANT ADMIN ROUTES
         // --------------------------------------------------------------------

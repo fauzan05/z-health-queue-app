@@ -133,14 +133,12 @@ class ServiceKioskController extends Controller
 
         $queueEntry = QueueEntry::where('id_ticket', $ticket->id_ticket)->first();
 
-        // Generate QR Code
-        $qrCodeData = json_encode([
-            'ticket_id' => $ticket->id_ticket,
-            'ticket_code' => $ticket->ticket_code,
-            'service' => $ticket->targetService->name,
-            'date' => $ticket->transaction_date,
+        // Generate QR Code with tracking URL
+        $trackingUrl = route('tenant.track.show', [
+            'tenant' => $tenant->slug,
+            'ticket' => $ticket->id_ticket
         ]);
-        $qrCode = base64_encode(QrCode::format('png')->size(200)->generate($qrCodeData));
+        $qrCode = base64_encode(QrCode::format('png')->size(200)->generate($trackingUrl));
 
         // Generate PDF
         $pdf = PDF::loadView('pdf.ticket', [
