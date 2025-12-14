@@ -14,7 +14,7 @@ use Carbon\Carbon;
 
 class DashboardController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, \App\Models\Tenant $tenant)
     {
         $user = $request->user();
         $tenantId = $user->id_tenant;
@@ -117,6 +117,7 @@ class DashboardController extends Controller
             });
 
         return Inertia::render('Tenant/Dashboard/Dashboard', [
+            'tenant' => $tenant,
             'stats' => $stats,
             'charts' => [
                 'trendLast7Days' => $last7Days,

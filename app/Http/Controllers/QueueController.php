@@ -76,6 +76,7 @@ class QueueController extends Controller
             ->get(['id_counter', 'name']);
 
         return Inertia::render('Tenant/Queues/Index', [
+            'tenant' => $tenant,
             'queues' => $queues,
             'stats' => $stats,
             'services' => $services,

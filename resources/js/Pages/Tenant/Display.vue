@@ -123,7 +123,13 @@ onMounted(() => {
         <header class="bg-white/10 backdrop-blur-sm border-b border-white/20 py-4 flex-shrink-0">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="flex justify-between items-center">
-                    <h1 class="text-3xl font-bold text-white">{{ tenant.name }}</h1>
+                    <div class="flex items-center space-x-4">
+                        <!-- Tenant Logo -->
+                        <div v-if="tenant.logo_path" class="w-16 h-16">
+                            <img :src="`/storage/${tenant.logo_path}`" :alt="tenant.name" class="w-full h-full object-contain rounded-lg" />
+                        </div>
+                        <h1 class="text-3xl font-bold text-white">{{ tenant.name }}</h1>
+                    </div>
                     <div class="text-white text-xl">
                         {{ new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) }}
                     </div>

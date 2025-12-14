@@ -6,9 +6,20 @@ import { computed } from 'vue';
 const { sidebarCollapsed, mobileSidebarOpen, toggleSidebar, closeMobileSidebar } = useSidebar();
 const page = usePage();
 
+// Get tenant data
+const tenant = computed(() => page.props.tenant);
+
 // Get tenant slug from route params
 const tenantSlug = computed(() => {
-    return route().params.tenant || page.props.tenant?.slug;
+    return route().params.tenant || tenant.value?.slug;
+});
+
+// Get tenant logo URL
+const tenantLogo = computed(() => {
+    if (tenant.value?.logo_path) {
+        return `/storage/${tenant.value.logo_path}`;
+    }
+    return null;
 });
 
 // Helper function to generate route with tenant parameter
@@ -48,12 +59,16 @@ const isActiveRoute = (item) => {
             <!-- Logo & Brand -->
             <div class="flex items-center justify-between p-4 border-b border-white/20">
                 <div class="flex items-center space-x-3">
-                    <div class="bg-gradient-to-br from-blue-400 to-blue-600 rounded-xl p-2 shadow-lg">
+                    <!-- Tenant Logo or Default Icon -->
+                    <div v-if="tenantLogo" class="w-10 h-10 flex-shrink-0">
+                        <img :src="tenantLogo" :alt="tenant?.name" class="w-full h-full object-contain rounded-lg" />
+                    </div>
+                    <div v-else class="bg-gradient-to-br from-blue-400 to-blue-600 rounded-xl p-2 shadow-lg flex-shrink-0">
                         <svg class="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
                             <path d="M12 2L2 7v10c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V7l-10-5zm0 18c-4 0-7-3-7-7V8.3l7-3.11V20z"/>
                         </svg>
                     </div>
-                    <span v-show="!sidebarCollapsed" class="text-xl font-bold text-white">Z-Health</span>
+                    <span v-show="!sidebarCollapsed" class="text-xl font-bold text-white truncate">{{ tenant?.name || 'Z-Health' }}</span>
                 </div>
                 <button
                     @click="toggleSidebar"

@@ -61,6 +61,7 @@ class OperatorController extends Controller
             ->get(['id_counter', 'name']);
 
         return Inertia::render('Tenant/Operators/Index', [
+            'tenant' => $tenant,
             'operators' => $operators,
             'counters' => $counters,
             'filters' => [

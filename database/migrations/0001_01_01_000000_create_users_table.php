@@ -24,7 +24,7 @@ return new class extends Migration
             $table->tinyInteger('ticket_padding_digits')->default(3); // Jumlah digit nomor tiket, misal 3 -> 001, 4 -> 0001
             
             // Konfigurasi Kiosk & Printer
-            $table->enum('printer_width', ['58mm', '80mm'])->default('80mm');
+            $table->unsignedSmallInteger('printer_width')->default(384); // Lebar printer dalam pixel (384px = 58mm, 576px = 80mm)
             $table->boolean('is_active')->default(true);
             
             // Standard Audit Columns

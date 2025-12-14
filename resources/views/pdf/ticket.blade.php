@@ -124,8 +124,13 @@
     <div class="ticket">
         <!-- Header -->
         <div class="header">
-            @if($tenant->logo_path)
-                <img src="{{ public_path('storage/' . $tenant->logo_path) }}" alt="Logo" style="width: 40mm; height: auto; margin-bottom: 3mm;">
+            @if($tenant->logo_path && file_exists(storage_path('app/public/' . $tenant->logo_path)))
+                @php
+                    $logoPath = storage_path('app/public/' . $tenant->logo_path);
+                    $logoData = base64_encode(file_get_contents($logoPath));
+                    $logoMime = mime_content_type($logoPath);
+                @endphp
+                <img src="data:{{ $logoMime }};base64,{{ $logoData }}" alt="Logo" style="width: 40mm; height: auto; margin-bottom: 3mm;">
             @else
                 <div class="logo">
                     <div class="logo-text">{{ strtoupper(substr($tenant->name, 0, 1)) }}</div>

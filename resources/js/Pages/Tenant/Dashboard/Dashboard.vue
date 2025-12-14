@@ -131,16 +131,17 @@ const statusChartOptions = computed(() => ({
 
 <template>
     <DashboardLayout title="Dashboard">
-        <!-- Page Header -->
-        <div class="mb-6">
-            <h1 class="text-3xl font-bold text-white">Dashboard</h1>
-            <p class="text-blue-100 text-sm mt-1">Selamat datang di Z-Health Queue Management System</p>
-        </div>
+        <div class="space-y-6">
+            <!-- Page Header -->
+            <div class="bg-white/10 backdrop-blur-lg rounded-2xl border border-white/20 p-6">
+                <h1 class="text-2xl font-bold text-white">Dashboard</h1>
+                <p class="text-blue-100 mt-1">Selamat datang di Z-Health Queue Management System</p>
+            </div>
 
-        <!-- Stats Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-            <!-- Card 1: Total Layanan -->
-            <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 hover:bg-white/20 transition">
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Card 1: Total Layanan -->
+                <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 hover:bg-white/20 transition">
                 <div class="flex items-center justify-between">
                     <div>
                         <p class="text-blue-100 text-sm font-medium">Total Layanan</p>
@@ -202,40 +203,41 @@ const statusChartOptions = computed(() => ({
                     </div>
                 </div>
             </div>
-        </div>
-
-        <!-- Charts Section -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-            <!-- Chart 1: Tren 7 Hari -->
-            <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
-                <Chart :options="trendChartOptions" />
             </div>
 
-            <!-- Chart 2: Antrian per Layanan -->
-            <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
-                <Chart :options="serviceChartOptions" />
-            </div>
-        </div>
+            <!-- Charts Section -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Chart 1: Tren 7 Hari -->
+                <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                    <Chart :options="trendChartOptions" />
+                </div>
 
-        <!-- Chart 3: Status Antrian (Full Width) -->
-        <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20 mb-6">
-            <Chart :options="statusChartOptions" />
-        </div>
-
-        <!-- Recent Activity -->
-        <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
-            <h3 class="text-xl font-semibold text-white mb-4">Aktivitas Terakhir</h3>
-            <div v-if="recentActivities.length > 0" class="space-y-4">
-                <div v-for="(activity, index) in recentActivities" :key="index" class="flex items-start space-x-3">
-                    <div class="w-2 h-2 bg-blue-400 rounded-full mt-2"></div>
-                    <div class="flex-1">
-                        <p class="text-white text-sm">{{ activity.description }}</p>
-                        <p class="text-blue-200 text-xs mt-1">{{ activity.time }}</p>
-                    </div>
+                <!-- Chart 2: Antrian per Layanan -->
+                <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                    <Chart :options="serviceChartOptions" />
                 </div>
             </div>
-            <div v-else class="text-center py-8">
-                <p class="text-blue-200 text-sm">Belum ada aktivitas hari ini</p>
+
+            <!-- Chart 3: Status Antrian (Full Width) -->
+            <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                <Chart :options="statusChartOptions" />
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="bg-white/10 backdrop-blur-lg rounded-2xl p-6 border border-white/20">
+                <h3 class="text-xl font-semibold text-white mb-4">Aktivitas Terakhir</h3>
+                <div v-if="recentActivities.length > 0" class="space-y-4">
+                    <div v-for="(activity, index) in recentActivities" :key="index" class="flex items-start space-x-3">
+                        <div class="w-2 h-2 bg-blue-400 rounded-full mt-2"></div>
+                        <div class="flex-1">
+                            <p class="text-white text-sm">{{ activity.description }}</p>
+                            <p class="text-blue-200 text-xs mt-1">{{ activity.time }}</p>
+                        </div>
+                    </div>
+                </div>
+                <div v-else class="text-center py-8">
+                    <p class="text-blue-200 text-sm">Belum ada aktivitas hari ini</p>
+                </div>
             </div>
         </div>
     </DashboardLayout>

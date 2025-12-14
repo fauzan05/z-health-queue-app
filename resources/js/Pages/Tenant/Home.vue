@@ -15,7 +15,11 @@ defineProps({
         <nav class="bg-white/10 backdrop-blur-sm border-b border-white/20">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                 <div class="flex justify-between h-16">
-                    <div class="flex items-center">
+                    <div class="flex items-center space-x-3">
+                        <!-- Tenant Logo -->
+                        <div v-if="tenant.logo_path" class="w-10 h-10">
+                            <img :src="`/storage/${tenant.logo_path}`" :alt="tenant.name" class="w-full h-full object-contain rounded-lg" />
+                        </div>
                         <h1 class="text-xl font-bold text-white">{{ tenant.name }}</h1>
                     </div>
                     <div class="flex items-center space-x-4">

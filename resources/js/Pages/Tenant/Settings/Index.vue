@@ -20,9 +20,9 @@ const form = useForm({
     phone: props.tenant.phone || '',
     video_link_path: props.tenant.video_link_path || '',
     timezone: props.tenant.timezone || 'Asia/Jakarta',
-    ticket_padding_digits: props.tenant.ticket_padding_digits || 3,
-    printer_width: props.tenant.printer_width || 384,
-    is_active: props.tenant.is_active,
+    ticket_padding_digits: parseInt(props.tenant.ticket_padding_digits) || 3,
+    printer_width: parseInt(props.tenant.printer_width) || 384,
+    is_active: props.tenant.is_active ?? true,
     logo: null,
 });
 
@@ -43,15 +43,29 @@ const removeLogo = () => {
 };
 
 const submit = () => {
-    form.post(route('tenant.dashboard.settings.update', {
+    // Ensure numeric fields are integers
+    const submissionData = {
+        ...form.data(),
+        ticket_padding_digits: parseInt(form.ticket_padding_digits) || 3,
+        printer_width: parseInt(form.printer_width) || 384,
+        is_active: form.is_active === true || form.is_active === 'true' || form.is_active === 1,
+        _method: 'PUT'
+    };
+
+    form.transform(() => submissionData).post(route('tenant.dashboard.settings.update', {
         tenant: route().params.tenant,
     }), {
-        forceFormData: true,
         preserveScroll: true,
-        onSuccess: () => {
+        onSuccess: (page) => {
             // Reset logo input after success
             if (document.getElementById('logo')) {
                 document.getElementById('logo').value = '';
+            }
+            // Reset form logo
+            form.logo = null;
+            // Update preview with new uploaded logo if exists
+            if (page.props.tenant?.logo_path) {
+                logoPreview.value = `/storage/${page.props.tenant.logo_path}`;
             }
         },
     });
@@ -61,6 +75,14 @@ const timezones = [
     'Asia/Jakarta',
     'Asia/Makassar',
     'Asia/Jayapura',
+];
+
+const printerSizes = [
+    { value: 384, label: '58mm (384px)', description: 'Thermal printer standar' },
+    { value: 576, label: '80mm (576px)', description: 'Thermal printer besar' },
+    { value: 300, label: 'Custom 300px', description: 'Ukuran kustom kecil' },
+    { value: 400, label: 'Custom 400px', description: 'Ukuran kustom sedang' },
+    { value: 600, label: 'Custom 600px', description: 'Ukuran kustom besar' },
 ];
 </script>
 
@@ -205,31 +227,35 @@ const timezones = [
                             <!-- Ticket Padding Digits -->
                             <div>
                                 <InputLabel for="ticket_padding_digits" value="Digit Nomor Antrian" class="text-white" />
-                                <TextInput
+                                <select
                                     id="ticket_padding_digits"
-                                    v-model="form.ticket_padding_digits"
-                                    type="number"
-                                    min="2"
-                                    max="6"
-                                    class="mt-1 block w-full bg-white/20 border-white/30 text-white placeholder-white/50 focus:border-white focus:ring-white"
+                                    v-model.number="form.ticket_padding_digits"
+                                    class="mt-1 block w-full rounded-lg bg-white/20 border-white/30 text-white focus:border-white focus:ring-white"
                                     required
-                                />
-                                <p class="text-xs text-blue-100 mt-1">Contoh: 3 digit = 001, 002, ...</p>
+                                >
+                                    <option :value="2" class="text-gray-900">2 digit (01, 02, ...)</option>
+                                    <option :value="3" class="text-gray-900">3 digit (001, 002, ...)</option>
+                                    <option :value="4" class="text-gray-900">4 digit (0001, 0002, ...)</option>
+                                    <option :value="5" class="text-gray-900">5 digit (00001, 00002, ...)</option>
+                                    <option :value="6" class="text-gray-900">6 digit (000001, 000002, ...)</option>
+                                </select>
+                                <p class="text-xs text-blue-100 mt-1">Pilih jumlah digit untuk format nomor antrian</p>
                                 <InputError :message="form.errors.ticket_padding_digits" class="mt-2 text-red-200" />
                             </div>
 
                             <!-- Printer Width -->
                             <div>
-                                <InputLabel for="printer_width" value="Lebar Printer (px)" class="text-white" />
-                                <TextInput
+                                <InputLabel for="printer_width" value="Ukuran Printer" class="text-white" />
+                                <select
                                     id="printer_width"
                                     v-model="form.printer_width"
-                                    type="number"
-                                    min="200"
-                                    max="800"
-                                    class="mt-1 block w-full bg-white/20 border-white/30 text-white placeholder-white/50 focus:border-white focus:ring-white"
-                                />
-                                <p class="text-xs text-blue-100 mt-1">Default: 384px (thermal printer 58mm)</p>
+                                    class="mt-1 block w-full rounded-lg bg-white/20 border-white/30 text-white focus:border-white focus:ring-white"
+                                >
+                                    <option v-for="size in printerSizes" :key="size.value" :value="size.value" class="text-gray-900">
+                                        {{ size.label }} - {{ size.description }}
+                                    </option>
+                                </select>
+                                <p class="text-xs text-blue-100 mt-1">Pilih ukuran sesuai printer thermal Anda</p>
                                 <InputError :message="form.errors.printer_width" class="mt-2 text-red-200" />
                             </div>
 
